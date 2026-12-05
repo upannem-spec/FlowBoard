@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { useTheme } from '../context/ThemeContext.jsx';
+import MarketingLayout from '../components/MarketingLayout.jsx';
 import useDocumentTitle from '../lib/useDocumentTitle.js';
-
-const NAV_LINKS = ['Features', 'Solutions', 'Plans', 'Pricing', 'Resources'];
 
 const FEATURES = [
   {
@@ -27,7 +25,6 @@ const FEATURES = [
 export default function Landing() {
   useDocumentTitle('Log in or sign up');
   const { user, booting } = useAuth();
-  const { toggleTheme, isDark } = useTheme();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -53,49 +50,7 @@ export default function Landing() {
   };
 
   return (
-    <div className="mk">
-      <header className="mk-nav">
-        <Link to="/" className="mk-logo" aria-label="FlowBoard home">
-          <span className="mk-logo-mark">FB</span>
-          <span className="mk-logo-text">
-            <span className="mk-logo-eyebrow">FLOWBOARD</span>
-            <span className="mk-logo-name">FlowBoard</span>
-          </span>
-        </Link>
-
-        <nav className="mk-links" aria-label="Main">
-          {NAV_LINKS.map((label) => (
-            <a key={label} href="#features" className="mk-link">
-              {label} <span className="caret" aria-hidden="true">&#9662;</span>
-            </a>
-          ))}
-        </nav>
-
-        <div className="mk-nav-right">
-          <button
-            type="button"
-            className="theme-toggle"
-            onClick={toggleTheme}
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={isDark ? 'Light mode' : 'Dark mode'}
-            style={{ background: '#F1F2F4', color: '#172B4D', border: '1px solid #DCDFE4' }}
-          >
-            <span aria-hidden="true">{isDark ? '\u2600\uFE0E' : '\u263D\uFE0E'}</span>
-          </button>
-          <Link to="/login" className="mk-login">
-            Log in
-          </Link>
-          <Link to="/register" className="mk-cta-nav">
-            Get FlowBoard for free
-          </Link>
-        </div>
-      </header>
-
-      <div className="mk-announce">
-        Plan, assign and track work in one place — now with checklists and colour-coded labels.{' '}
-        <Link to="/register">Learn more</Link>.
-      </div>
-
+    <MarketingLayout>
       <section className="mk-hero">
         <div className="mk-hero-copy">
           <h1>
@@ -125,8 +80,8 @@ export default function Landing() {
 
           <p className="mk-legal">
             By entering my email, I acknowledge the{' '}
-            <a href="#features">Privacy Policy</a> and agree to the{' '}
-            <a href="#features">Terms of Service</a>.
+            <Link to="/pricing">Privacy Policy</Link> and agree to the{' '}
+            <Link to="/resources">Terms of Service</Link>.
           </p>
         </div>
 
@@ -213,15 +168,6 @@ export default function Landing() {
         </Link>
       </section>
 
-      <footer className="mk-foot">
-        <span>FlowBoard &copy; {year}</span>
-        <span className="mk-foot-links">
-          <Link to="/login">Log in</Link>
-          <Link to="/register">Sign up</Link>
-          <a href="https://github.com/upannem-spec/FlowBoard">GitHub</a>
-        </span>
-        <span>React · Express · Supabase PostgreSQL</span>
-      </footer>
-    </div>
+    </MarketingLayout>
   );
 }

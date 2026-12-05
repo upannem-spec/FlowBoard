@@ -7,11 +7,21 @@ import Dashboard from './pages/Dashboard.jsx';
 import Board from './pages/Board.jsx';
 import Profile from './pages/Profile.jsx';
 import NotFound from './pages/NotFound.jsx';
+import Features from './pages/Features.jsx';
+import Solutions from './pages/Solutions.jsx';
+import Plans from './pages/Plans.jsx';
+import Pricing from './pages/Pricing.jsx';
+import Resources from './pages/Resources.jsx';
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      <Route path="/features" element={<Features />} />
+      <Route path="/solutions" element={<Solutions />} />
+      <Route path="/plans" element={<Plans />} />
+      <Route path="/pricing" element={<Pricing />} />
+      <Route path="/resources" element={<Resources />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route

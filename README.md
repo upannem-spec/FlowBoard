@@ -168,6 +168,7 @@ frontend/src/
 │   ├── AuthContext.jsx       Session state, login / register / logout / refresh
 │   └── ThemeContext.jsx      Light / dark theme, persisted in localStorage
 ├── components/
+│   ├── MarketingLayout.jsx   Shared shell for the six public pages
 │   ├── Navbar.jsx            Blue app bar: search, Create, avatar menu
 │   ├── Sidebar.jsx           Board list, starred section, active highlight
 │   ├── AppShell.jsx          Navbar + Sidebar + content frame
@@ -175,7 +176,8 @@ frontend/src/
 │   ├── Card.jsx              Card face: labels, due date, priority, checklist count
 │   ├── CardDrawer.jsx        Right drawer: description, checklist, comments, side panel
 │   ├── Modal.jsx  Alert.jsx  Avatar.jsx  Toast.jsx  ProtectedRoute.jsx
-└── pages/                    Landing, Login, Register, Dashboard, Board, Profile, NotFound
+└── pages/                    Landing, Features, Solutions, Plans, Pricing, Resources,
+                              Login, Register, Dashboard, Board, Profile, NotFound
 ```
 
 **Pages**
@@ -188,6 +190,11 @@ frontend/src/
 | `/dashboard` | Dashboard | Board grid, search, skeleton loaders, empty state |
 | `/boards/:id` | Board | Kanban, filters, card drawer, members dialog |
 | `/profile` | Profile | Name and job title |
+| `/features` | Features | What the clone implements, grouped by area |
+| `/solutions` | Solutions | Audiences and a worked week on a board |
+| `/plans` | Plans | Three tiers, with the gaps stated plainly |
+| `/pricing` | Pricing | Feature comparison table and FAQ |
+| `/resources` | Resources | Links to the API docs, Postman collection, schema, setup |
 | `*` | NotFound | 404 with a route back |
 
 **Key decisions**
@@ -533,6 +540,7 @@ trello-clone-capstone/
 │   │   │   ├── CardDrawer.jsx
 │   │   │   ├── ErrorBoundary.jsx
 │   │   │   ├── ListColumn.jsx
+│   │   │   ├── MarketingLayout.jsx
 │   │   │   ├── Modal.jsx
 │   │   │   ├── Navbar.jsx
 │   │   │   ├── ProtectedRoute.jsx
@@ -549,11 +557,16 @@ trello-clone-capstone/
 │   │   ├── pages/
 │   │   │   ├── Board.jsx
 │   │   │   ├── Dashboard.jsx
+│   │   │   ├── Features.jsx
 │   │   │   ├── Landing.jsx
 │   │   │   ├── Login.jsx
 │   │   │   ├── NotFound.jsx
+│   │   │   ├── Plans.jsx
+│   │   │   ├── Pricing.jsx
 │   │   │   ├── Profile.jsx
-│   │   │   └── Register.jsx
+│   │   │   ├── Register.jsx
+│   │   │   ├── Resources.jsx
+│   │   │   └── Solutions.jsx
 │   │   ├── App.jsx
 │   │   ├── main.jsx
 │   │   └── styles.css
