@@ -1,31 +1,26 @@
 import Avatar from './Avatar.jsx';
 import { isOverdue, shortDate } from '../lib/format.js';
 
+/**
+ * Presentational card. Drag behaviour is supplied by <Draggable> in Board.jsx,
+ * which wraps this component.
+ */
 export default function Card({
   card,
   labels = [],
   assignee,
   checklistDone = 0,
   checklistTotal = 0,
-  draggable = false,
   dragging = false,
   onOpen,
-  onDragStart,
-  onDragEnd,
 }) {
   const overdue = isOverdue(card.due_date, card.is_done);
+  const visibleLabels = labels.slice(0, 3);
+  const extraLabels = labels.length - visibleLabels.length;
 
   return (
     <article
       className={'card' + (card.is_done ? ' is-done' : '') + (dragging ? ' dragging' : '')}
-      draggable={draggable}
-      onDragStart={(event) => {
-        // Firefox refuses to start a drag unless some data is set.
-        event.dataTransfer.setData('text/plain', card.id);
-        event.dataTransfer.effectAllowed = 'move';
-        onDragStart?.();
-      }}
-      onDragEnd={onDragEnd}
       onClick={onOpen}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -37,9 +32,9 @@ export default function Card({
       role="button"
       aria-label={'Open card ' + card.title}
     >
-      {labels.length > 0 ? (
+      {visibleLabels.length > 0 ? (
         <div className="card-labels">
-          {labels.map((label) => (
+          {visibleLabels.map((label) => (
             <span
               key={label.id}
               className="card-label"
@@ -47,6 +42,7 @@ export default function Card({
               title={label.name}
             />
           ))}
+          {extraLabels > 0 ? <span className="card-label-more">+{extraLabels}</span> : null}
         </div>
       ) : null}
 
@@ -59,17 +55,25 @@ export default function Card({
           </span>
         ) : null}
 
-        <span className={'badge-prio prio-' + (card.priority || 'medium')}>{card.priority}</span>
+        <span className={'badge-prio prio-' + (card.priority || 'medium')}>
+          {card.priority || 'medium'}
+        </span>
 
         {card.description ? (
           <span className="card-meta-icon" title="Has a description">
-            &#128221;
+            &#128196;
           </span>
         ) : null}
 
         {checklistTotal > 0 ? (
           <span className="card-meta-icon" title={checklistDone + ' of ' + checklistTotal + ' done'}>
             &#9745; {checklistDone}/{checklistTotal}
+          </span>
+        ) : null}
+
+        {card.is_done ? (
+          <span className="card-meta-icon" style={{ color: '#36B37E' }} title="Done">
+            &#10003;
           </span>
         ) : null}
 

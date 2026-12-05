@@ -8,6 +8,25 @@ import {
 } from '../lib/api.js';
 
 const AuthContext = createContext(null);
+const USER_CACHE = 'flowboard-user';
+
+function readCachedUser() {
+  try {
+    const raw = window.localStorage.getItem(USER_CACHE);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUser(user) {
+  try {
+    if (user) window.localStorage.setItem(USER_CACHE, JSON.stringify(user));
+    else window.localStorage.removeItem(USER_CACHE);
+  } catch {
+    /* storage may be unavailable */
+  }
+}
 
 const normalize = (row) => ({
   id: row.id,
@@ -37,15 +56,26 @@ export function AuthProvider({ children }) {
     setBooting(true);
     try {
       const payload = await api.me();
-      setUser(normalize(payload.user));
+      const next = normalize(payload.user);
+      setUser(next);
+      writeCachedUser(next);
       setBootError(null);
     } catch (error) {
       if (error?.status === 401 || error?.status === 403) {
         clearSession();
+        writeCachedUser(null);
         setUser(null);
         setBootError(null);
       } else {
-        setBootError(error);
+        // The API was unreachable, not the credentials: keep the token and fall
+        // back to the cached user so the shell still renders.
+        const cached = readCachedUser();
+        if (cached) {
+          setUser(cached);
+          setBootError(null);
+        } else {
+          setBootError(error);
+        }
       }
     } finally {
       setBooting(false);
@@ -68,7 +98,9 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (email, password) => {
     const payload = await api.login({ email, password });
     setSession(payload.session);
-    setUser(normalize(payload.user));
+    const next = normalize(payload.user);
+    setUser(next);
+    writeCachedUser(next);
     return payload;
   }, []);
 
@@ -76,7 +108,9 @@ export function AuthProvider({ children }) {
     const payload = await api.register({ fullName, email, password });
     if (payload.session) {
       setSession(payload.session);
-      setUser(normalize(payload.user));
+      const next = normalize(payload.user);
+      setUser(next);
+      writeCachedUser(next);
     }
     return payload;
   }, []);
@@ -84,6 +118,7 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     // Clear locally first so the button responds instantly on a cold API.
     clearSession();
+    writeCachedUser(null);
     setUser(null);
     setBootError(null);
     api.logout().catch(() => {
@@ -98,7 +133,19 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, booting, bootError, retryBoot: restore, login, register, logout, refreshUser }),
+    () => ({
+      user,
+      token: getAccessToken(),
+      loading: booting,
+      booting,
+      isAuthenticated: Boolean(user),
+      bootError,
+      retryBoot: restore,
+      login,
+      register,
+      logout,
+      refreshUser,
+    }),
     [user, booting, bootError, restore, login, register, logout, refreshUser]
   );
 

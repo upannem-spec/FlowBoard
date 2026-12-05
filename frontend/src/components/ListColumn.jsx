@@ -1,39 +1,39 @@
 import { useState } from 'react';
-import Card from './Card.jsx';
 
+/**
+ * Presentational list shell. The droppable ref/props and the <Draggable> cards
+ * are passed in by Board.jsx, which owns the DragDropContext.
+ */
 export default function ListColumn({
   list,
-  cards,
+  cardCount,
   canEdit,
-  isTarget,
-  renderLabels,
-  assigneeOf,
-  checklistOf,
-  onOpenCard,
+  isDraggingOver,
+  droppableRef,
+  droppableProps,
+  placeholder,
+  children,
   onAddCard,
   onRename,
   onDelete,
-  onDropCard,
-  onDragOverList,
-  onDragLeaveList,
-  onDragStartList,
-  onDropList,
-  onDragStartCard,
-  onDragEndCard,
-  draggingCardId,
-  draggingListId,
-  filtering,
+  onMoveList,
+  canMoveLeft,
+  canMoveRight,
 }) {
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const submit = async (event) => {
     event.preventDefault();
-    if (!title.trim()) return;
+    const value = title.trim();
+    if (!value || busy) return;
+
     setBusy(true);
-    const ok = await onAddCard(title.trim(), list.id);
+    const ok = await onAddCard(value, list.id);
     setBusy(false);
+
     if (ok) {
       setTitle('');
       setAdding(false);
@@ -42,34 +42,12 @@ export default function ListColumn({
 
   return (
     <section
-      className={'list' + (isTarget ? ' is-target' : '')}
-      onDragOver={(event) => {
-        if (!canEdit) return;
-        event.preventDefault();
-        onDragOverList(list.id);
-      }}
-      onDragLeave={() => onDragLeaveList(list.id)}
-      onDrop={(event) => {
-        event.preventDefault();
-        onDropCard(list.id, cards.length);
-      }}
+      className={'list' + (isDraggingOver ? ' is-target' : '')}
+      ref={droppableRef}
+      {...droppableProps}
       aria-label={'List ' + list.title}
     >
-      <header
-        className="list-head"
-        draggable={canEdit && !filtering}
-        onDragStart={() => onDragStartList(list.id)}
-        onDragEnd={onDragEndCard}
-        onDragOver={(event) => {
-          if (draggingListId) event.preventDefault();
-        }}
-        onDrop={(event) => {
-          if (!draggingListId) return;
-          event.preventDefault();
-          event.stopPropagation();
-          onDropList(list.id);
-        }}
-      >
+      <header className="list-head">
         <button
           type="button"
           className="list-title"
@@ -78,42 +56,83 @@ export default function ListColumn({
         >
           {list.title}
         </button>
-        <span className="list-count">{cards.length}</span>
+        <span className="list-count">{cardCount}</span>
+
         {canEdit ? (
-          <button
-            type="button"
-            className="btn-icon"
-            onClick={() => onDelete(list)}
-            aria-label={'Delete list ' + list.title}
-            title="Delete list"
-          >
-            &times;
-          </button>
+          <div style={{ position: 'relative' }}>
+            <button
+              type="button"
+              className="btn-icon"
+              onClick={() => setMenuOpen((value) => !value)}
+              aria-label={'List actions for ' + list.title}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+            >
+              &hellip;
+            </button>
+
+            {menuOpen ? (
+              <div
+                className="menu"
+                role="menu"
+                style={{ position: 'absolute', right: 0, top: 30, minWidth: 190, zIndex: 20 }}
+                onMouseLeave={() => setMenuOpen(false)}
+              >
+                <button
+                  type="button"
+                  className="menu-item"
+                  disabled={!canMoveLeft}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onMoveList(list.id, -1);
+                  }}
+                >
+                  Move left
+                </button>
+                <button
+                  type="button"
+                  className="menu-item"
+                  disabled={!canMoveRight}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onMoveList(list.id, 1);
+                  }}
+                >
+                  Move right
+                </button>
+                <button
+                  type="button"
+                  className="menu-item"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onRename(list);
+                  }}
+                >
+                  Rename
+                </button>
+                <button
+                  type="button"
+                  className="menu-item"
+                  style={{ color: '#DE350B' }}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onDelete(list);
+                  }}
+                >
+                  Delete list
+                </button>
+              </div>
+            ) : null}
+          </div>
         ) : null}
       </header>
 
       <div className="list-body">
-        {cards.length === 0 ? (
-          <div className="list-empty">
-            {canEdit ? 'Drop a card here, or add one below' : 'No cards'}
-          </div>
+        {children}
+        {placeholder}
+        {cardCount === 0 ? (
+          <div className="list-empty">{canEdit ? 'Drop a card here' : 'No cards'}</div>
         ) : null}
-
-        {cards.map((card) => (
-          <Card
-            key={card.id}
-            card={card}
-            labels={renderLabels(card)}
-            assignee={assigneeOf(card)}
-            checklistDone={checklistOf(card).done}
-            checklistTotal={checklistOf(card).total}
-            draggable={canEdit && !filtering}
-            dragging={draggingCardId === card.id}
-            onOpen={() => onOpenCard(card)}
-            onDragStart={() => onDragStartCard(card)}
-            onDragEnd={onDragEndCard}
-          />
-        ))}
       </div>
 
       {canEdit ? (

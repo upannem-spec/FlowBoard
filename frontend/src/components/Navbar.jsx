@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useTheme } from '../context/ThemeContext.jsx';
 import Avatar from './Avatar.jsx';
 
 export default function Navbar({ search, onSearchChange, onCreate, onToggleSidebar }) {
   const { user, logout } = useAuth();
+  const { theme, toggleTheme, isDark } = useTheme();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -46,7 +48,7 @@ export default function Navbar({ search, onSearchChange, onCreate, onToggleSideb
         </button>
       ) : null}
 
-      <Link to="/dashboard" className="brand" aria-label="FlowBoard home">
+      <Link to={user ? '/dashboard' : '/'} className="brand" aria-label="FlowBoard home">
         <span className="brand-mark">FB</span>
         <span>FlowBoard</span>
       </Link>
@@ -67,57 +69,92 @@ export default function Navbar({ search, onSearchChange, onCreate, onToggleSideb
       ) : null}
 
       <div className="topbar-actions">
-        {onCreate ? (
-          <button type="button" className="btn btn-create" onClick={onCreate}>
-            Create
-          </button>
-        ) : null}
-
         <button
           type="button"
-          className="btn-icon on-dark"
-          aria-label="Notifications"
-          title="Notifications"
-          onClick={() => window.alert('No new notifications.')}
+          className="theme-toggle"
+          onClick={toggleTheme}
+          aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={isDark ? 'Light mode' : 'Dark mode'}
+          data-theme-state={theme}
         >
-          &#128276;
+          {isDark ? '\u2600' : '\u263D'}
         </button>
 
-        <div ref={menuRef} style={{ position: 'relative' }}>
-          <button
-            type="button"
-            className="avatar-btn"
-            onClick={() => setMenuOpen((value) => !value)}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            aria-label="Account menu"
-          >
-            <Avatar name={user?.fullName || user?.email} size={28} />
-          </button>
+        {!user ? (
+          <>
+            <Link to="/login" className="btn btn-subtle">
+              Log in
+            </Link>
+            <Link to="/register" className="btn btn-create">
+              Register
+            </Link>
+          </>
+        ) : (
+          <>
+            {onCreate ? (
+              <button type="button" className="btn btn-create" onClick={onCreate}>
+                Create
+              </button>
+            ) : null}
 
-          {menuOpen ? (
-            <div className="menu" role="menu" style={{ right: 0 }}>
-              <div className="menu-head">
-                <div className="menu-name">{user?.fullName || 'Account'}</div>
-                <div className="menu-mail">{user?.email}</div>
-              </div>
+            <button
+              type="button"
+              className="btn-icon on-dark"
+              aria-label="Notifications"
+              title="Notifications"
+              onClick={() => window.alert('No new notifications.')}
+            >
+              &#128276;
+            </button>
+
+            <div ref={menuRef} style={{ position: 'relative' }}>
               <button
                 type="button"
-                className="menu-item"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigate('/profile');
-                }}
+                className="avatar-btn"
+                onClick={() => setMenuOpen((value) => !value)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                aria-label="Account menu"
               >
-                Profile
+                <Avatar name={user.fullName || user.email} size={28} />
               </button>
-              <button type="button" className="menu-item" role="menuitem" onClick={handleLogout}>
-                Log out
-              </button>
+
+              {menuOpen ? (
+                <div className="menu" role="menu" style={{ right: 0 }}>
+                  <div className="menu-head">
+                    <div className="menu-name">{user.fullName || 'Account'}</div>
+                    <div className="menu-mail">{user.email}</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="menu-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      navigate('/dashboard');
+                    }}
+                  >
+                    Dashboard
+                  </button>
+                  <button
+                    type="button"
+                    className="menu-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      navigate('/profile');
+                    }}
+                  >
+                    Profile
+                  </button>
+                  <button type="button" className="menu-item" role="menuitem" onClick={handleLogout}>
+                    Log out
+                  </button>
+                </div>
+              ) : null}
             </div>
-          ) : null}
-        </div>
+          </>
+        )}
       </div>
     </header>
   );

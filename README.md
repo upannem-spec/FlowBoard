@@ -121,7 +121,10 @@ roles, and a server that authorises every request.
 **Engineering**
 - Zod validation on every mutating endpoint; one consistent JSON error contract.
 - Rate limiting (separate budget for `/api/health`), Helmet security headers, strict CORS allow-list.
-- 11 automated unit tests (`node --test`) and a 43-request Postman collection with assertions.
+- **Light and dark themes** driven by CSS custom properties on `<html data-theme>`, with the choice
+  persisted in `localStorage` and applied before first paint (no flash).
+- 18 automated unit tests (`node --test`: 11 schema + 7 card-ordering) and a 43-request Postman
+  collection with assertions.
 
 ## 6. Technology Stack
 
@@ -132,7 +135,7 @@ roles, and a server that authorises every request.
 | Frontend | React Router | 6.26 | Routing, protected routes |
 | Frontend | CSS custom properties (design system) | — | Tokens in `:root`, components, responsive layout |
 | Frontend | Inter (Google Fonts) | — | UI typeface, system fallback |
-| Frontend | HTML5 Drag and Drop API | native | Card drag between columns (no DnD library) |
+| Frontend | @hello-pangea/dnd | 18.x | Accessible card drag and drop between columns |
 | Backend | Node.js | 20 LTS | Runtime |
 | Backend | Express | 4.19 | REST API, middleware |
 | Backend | @supabase/supabase-js | 2.x | Auth + PostgREST client |
@@ -143,11 +146,10 @@ roles, and a server that authorises every request.
 | Tooling | Postman / Newman | — | API testing |
 | Tooling | Git + GitHub, Render, Vercel | — | Version control and deployment |
 
-> **Two deliberate deviations from a typical "React + Tailwind + DnD library" stack:** the styling is
-> a hand-written CSS design system (no Tailwind build step), and drag-and-drop uses the native HTML5
-> API (no `react-beautiful-dnd` dependency). Password hashing is done by Supabase Auth, which uses
-> bcrypt internally — the project does not ship its own `bcrypt` dependency because it never touches
-> password hashes directly.
+> **Deliberate deviations from a "React + Tailwind + bcrypt" stack:** the styling is a hand-written
+> CSS design system (no Tailwind build step), and password hashing is done by Supabase Auth, which
+> uses bcrypt internally — the project never touches password hashes, so it ships no `bcrypt` or
+> `jsonwebtoken` dependency and no JWT signing secret. Tokens are issued and verified by Supabase.
 
 ## 7. Frontend Architecture
 
@@ -162,7 +164,9 @@ frontend/src/
 ├── lib/
 │   ├── api.js                The ONLY module that calls fetch()
 │   └── format.js             Board colours, label colours, dates, initials
-├── context/AuthContext.jsx   Session state, login / register / logout / refresh
+├── context/
+│   ├── AuthContext.jsx       Session state, login / register / logout / refresh
+│   └── ThemeContext.jsx      Light / dark theme, persisted in localStorage
 ├── components/
 │   ├── Navbar.jsx            Blue app bar: search, Create, avatar menu
 │   ├── Sidebar.jsx           Board list, starred section, active highlight

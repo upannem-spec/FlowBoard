@@ -1,5 +1,6 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useTheme } from '../context/ThemeContext.jsx';
 
 const FEATURES = [
   {
@@ -20,8 +21,12 @@ const FEATURES = [
 ];
 
 export default function Landing() {
-  const { user } = useAuth();
+  const { user, booting } = useAuth();
+  const { toggleTheme, isDark } = useTheme();
   const year = new Date().getFullYear();
+
+  // A signed-in visitor has no use for the marketing page.
+  if (!booting && user) return <Navigate to="/dashboard" replace />;
 
   return (
     <div className="app">
@@ -31,6 +36,16 @@ export default function Landing() {
           <span>FlowBoard</span>
         </Link>
         <div className="topbar-actions">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDark ? 'Light mode' : 'Dark mode'}
+          >
+            {isDark ? '\u2600' : '\u263D'}
+          </button>
+
           {user ? (
             <Link to="/dashboard" className="btn btn-create">
               Your boards

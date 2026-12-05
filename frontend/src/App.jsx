@@ -30,6 +30,15 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+      {/* /board/:id is kept as an alias so either URL opens a board */}
+      <Route
+        path="/board/:id"
+        element={
+          <ProtectedRoute>
+            <Board />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/profile"
         element={

@@ -25,7 +25,18 @@ export default function Sidebar({ boards = [], open, onClose, error }) {
     <>
       {open ? <div className="sidebar-scrim" onClick={onClose} role="presentation" /> : null}
       <aside className={'sidebar' + (open ? ' open' : '')} aria-label="Boards navigation">
-        <div className="sidebar-head">
+        <Link
+          to="/dashboard"
+          className={'board-link' + (location.pathname === '/dashboard' ? ' active' : '')}
+          onClick={onClose}
+        >
+          <span className="board-dot" style={{ background: 'transparent', fontSize: 12 }}>
+            &#8962;
+          </span>
+          <span className="name">Dashboard</span>
+        </Link>
+
+        <div className="sidebar-head" style={{ paddingTop: 14 }}>
           <span className="sidebar-title">Your boards</span>
         </div>
 

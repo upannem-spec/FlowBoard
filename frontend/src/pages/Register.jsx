@@ -11,6 +11,20 @@ export default function Register() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const strength = (() => {
+    const value = form.password;
+    if (!value) return null;
+    let score = 0;
+    if (value.length >= 8) score += 1;
+    if (value.length >= 12) score += 1;
+    if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score += 1;
+    if (/[0-9]/.test(value)) score += 1;
+    if (/[^A-Za-z0-9]/.test(value)) score += 1;
+    if (score <= 2) return { label: 'Weak', color: 'var(--color-danger)', width: '33%' };
+    if (score <= 3) return { label: 'Medium', color: 'var(--color-warning)', width: '66%' };
+    return { label: 'Strong', color: 'var(--color-success)', width: '100%' };
+  })();
+
   const validate = () => {
     if (form.fullName.trim().length < 2) return 'Enter your full name.';
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) return 'Enter a valid email address.';
@@ -111,9 +125,23 @@ export default function Register() {
             />
           </label>
         </div>
-        <span className="form-hint" style={{ marginTop: -8, marginBottom: 14, display: 'block' }}>
-          At least 8 characters, one letter and one number.
-        </span>
+        {strength ? (
+          <div style={{ marginTop: -8, marginBottom: 12 }}>
+            <div className="progress" style={{ margin: '0 0 4px' }}>
+              <div
+                className="progress-bar"
+                style={{ width: strength.width, background: strength.color }}
+              />
+            </div>
+            <span className="form-hint" style={{ margin: 0, color: strength.color }}>
+              Password strength: {strength.label}
+            </span>
+          </div>
+        ) : (
+          <span className="form-hint" style={{ marginTop: -8, marginBottom: 14, display: 'block' }}>
+            At least 8 characters, one letter and one number.
+          </span>
+        )}
 
         <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
           {busy ? 'Creating account…' : 'Create account'}

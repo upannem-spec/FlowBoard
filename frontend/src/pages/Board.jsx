@@ -1,19 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { api } from '../lib/api.js';
 import { useToast } from '../components/Toast.jsx';
 import AppShell from '../components/AppShell.jsx';
 import Avatar from '../components/Avatar.jsx';
+import Card from '../components/Card.jsx';
 import ListColumn from '../components/ListColumn.jsx';
 import CardDrawer from '../components/CardDrawer.jsx';
 import Modal from '../components/Modal.jsx';
 import { ErrorAlert } from '../components/Alert.jsx';
-import {
-  LABEL_COLORS,
-  PRIORITIES,
-  boardColor,
-  boardColorKey,
-} from '../lib/format.js';
+import { LABEL_COLORS, PRIORITIES, boardColor } from '../lib/format.js';
+import { checklistProgress, groupByList, moveCardInList } from '../lib/boardOrder.js';
 
 const STAR_KEY = 'flowboard.starred';
 const EDIT_ROLES = ['owner', 'admin', 'member'];
@@ -24,6 +22,7 @@ export default function Board() {
   const navigate = useNavigate();
 
   const [data, setData] = useState(null);
+  const [cards, setCards] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -31,14 +30,11 @@ export default function Board() {
   const [search, setSearch] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('all');
 
-  const [dragCard, setDragCard] = useState(null);
-  const [dragListId, setDragListId] = useState(null);
-  const [dropTarget, setDropTarget] = useState(null);
-
   const [activeCardId, setActiveCardId] = useState(null);
   const [showMembers, setShowMembers] = useState(false);
   const [addingList, setAddingList] = useState(false);
   const [listTitle, setListTitle] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -51,6 +47,7 @@ export default function Board() {
         starred = false;
       }
       setData({ ...payload, starred });
+      setCards(Array.isArray(payload.cards) ? payload.cards : []);
       setTitle(payload.board?.title || '');
       setError(null);
     } catch (err) {
@@ -66,13 +63,6 @@ export default function Board() {
     load();
   }, [load]);
 
-  // Derived from the loaded board so the drawer can never show a stale card
-  // after a reload, and closes itself if the card was deleted elsewhere.
-  const activeCard = useMemo(
-    () => (data?.cards ?? []).find((card) => card.id === activeCardId) ?? null,
-    [data, activeCardId]
-  );
-
   const lists = data?.lists ?? [];
   const members = data?.members ?? [];
   const labels = data?.labels ?? [];
@@ -86,7 +76,13 @@ export default function Board() {
 
   const filtering = search.trim() !== '' || priorityFilter !== 'all';
 
+  const activeCard = useMemo(
+    () => cards.find((card) => card.id === activeCardId) ?? null,
+    [cards, activeCardId]
+  );
+
   const labelById = useMemo(() => new Map(labels.map((label) => [label.id, label])), [labels]);
+
   const labelsByCard = useMemo(() => {
     const map = new Map();
     cardLabels.forEach((link) => {
@@ -109,21 +105,18 @@ export default function Board() {
 
   const memberById = useMemo(() => new Map(members.map((member) => [member.userId, member])), [members]);
 
-  const cardsByList = useMemo(() => {
-    const map = new Map();
-    lists.forEach((list) => map.set(list.id, []));
-
+  // Display grouping. Filters are applied here so drag indexes always refer to
+  // the full list, never to a filtered subset.
+  const visibleCards = useMemo(() => {
     const term = search.trim().toLowerCase();
-    (data?.cards ?? []).forEach((card) => {
-      if (priorityFilter !== 'all' && card.priority !== priorityFilter) return;
-      if (term && !(card.title || '').toLowerCase().includes(term)) return;
-      if (!map.has(card.list_id)) map.set(card.list_id, []);
-      map.get(card.list_id).push(card);
+    return cards.filter((card) => {
+      if (priorityFilter !== 'all' && card.priority !== priorityFilter) return false;
+      if (term && !(card.title || '').toLowerCase().includes(term)) return false;
+      return true;
     });
+  }, [cards, search, priorityFilter]);
 
-    map.forEach((cards) => cards.sort((a, b) => Number(a.position) - Number(b.position)));
-    return map;
-  }, [data, lists, search, priorityFilter]);
+  const cardsByList = useMemo(() => groupByList(visibleCards, lists), [visibleCards, lists]);
 
   const run = async (action, message) => {
     try {
@@ -139,34 +132,30 @@ export default function Board() {
     }
   };
 
-  /* ------------------------------- drag -------------------------------- */
-  const dropCard = (listId, index) => {
-    if (!dragCard || !canEdit) return;
-    const card = dragCard;
-    setDragCard(null);
-    setDropTarget(null);
+  /* ----------------------------- drag & drop ---------------------------- */
+  const onDragEnd = async (result) => {
+    const { source, destination, draggableId } = result;
 
-    const siblings = cardsByList.get(listId) ?? [];
-    const current = siblings.findIndex((item) => item.id === card.id);
-    if (card.list_id === listId && (current === index || current === index - 1)) return;
+    // Dropped outside any list, or nowhere new: nothing to do.
+    if (!destination) return;
+    if (source.droppableId === destination.droppableId && source.index === destination.index) return;
 
-    run(() => api.moveCard(card.id, { listId, position: index }));
-  };
+    const previous = cards;
+    setCards(moveCardInList(cards, draggableId, destination.droppableId, destination.index));
 
-  const dropList = (targetListId) => {
-    if (!dragListId || dragListId === targetListId || !canEdit) {
-      setDragListId(null);
-      return;
+    try {
+      await api.moveCard(draggableId, {
+        listId: destination.droppableId,
+        position: destination.index,
+      });
+      await load();
+    } catch (err) {
+      setCards(previous);
+      toast.error(err.message || 'Could not move that card — put it back.');
     }
-    const order = lists.map((list) => list.id).filter((listId) => listId !== dragListId);
-    const targetIndex = order.indexOf(targetListId);
-    order.splice(targetIndex < 0 ? order.length : targetIndex, 0, dragListId);
-
-    setDragListId(null);
-    run(() => api.reorderLists(id, order), 'Lists reordered');
   };
 
-  /* ------------------------------ actions ------------------------------ */
+  /* ------------------------------- actions ------------------------------ */
   const saveTitle = async () => {
     const next = title.trim();
     if (!next || next === data?.board?.title) return;
@@ -175,8 +164,11 @@ export default function Board() {
 
   const addList = async (event) => {
     event.preventDefault();
-    if (!listTitle.trim()) return;
-    const ok = await run(() => api.createList(id, { title: listTitle.trim() }), 'List added');
+    const value = listTitle.trim();
+    if (!value || busy) return;
+    setBusy(true);
+    const ok = await run(() => api.createList(id, { title: value }), 'List added');
+    setBusy(false);
     if (ok) {
       setListTitle('');
       setAddingList(false);
@@ -194,10 +186,18 @@ export default function Board() {
     await run(() => api.deleteList(list.id), 'List deleted');
   };
 
-  const addCard = async (cardTitle, listId) => {
-    const ok = await run(() => api.createCard(listId, { title: cardTitle }), 'Card added');
-    return ok;
+  const moveList = async (listId, direction) => {
+    const order = lists.map((list) => list.id);
+    const index = order.indexOf(listId);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= order.length) return;
+
+    order.splice(index, 1);
+    order.splice(target, 0, listId);
+    await run(() => api.reorderLists(id, order), 'List moved');
   };
+
+  const addCard = async (cardTitle, listId) => run(() => api.createCard(listId, { title: cardTitle }), 'Card added');
 
   const deleteBoard = async () => {
     if (!window.confirm('Delete this board permanently?')) return;
@@ -235,7 +235,7 @@ export default function Board() {
         <div className="page" style={{ maxWidth: 620 }}>
           <ErrorAlert error={error || { message: 'This board could not be loaded.' }} />
           <p className="muted small" style={{ marginBottom: 14 }}>
-            If you were removed from this board, it will not open again. Otherwise refresh the page.
+            If you were removed from this board it will not open again. Otherwise, try again.
           </p>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
@@ -258,13 +258,14 @@ export default function Board() {
   }
 
   const color = boardColor(data.board.background);
+  const dragDisabled = !canEdit || filtering;
 
   return (
     <AppShell fullBleed>
       <div className="board-screen" style={{ background: color.base }}>
         <div className="board-bar">
           <Link to="/dashboard" className="crumb">
-            Boards
+            Dashboard
           </Link>
           <span className="crumb">/</span>
           <input
@@ -291,7 +292,7 @@ export default function Board() {
             </button>
 
             <div style={{ display: 'flex' }}>
-              {members.slice(0, 4).map((member) => (
+              {members.slice(0, 5).map((member) => (
                 <Avatar
                   key={member.userId}
                   name={member.fullName || member.email}
@@ -301,6 +302,11 @@ export default function Board() {
                   title={(member.fullName || member.email) + ' · ' + member.role}
                 />
               ))}
+              {members.length > 5 ? (
+                <span className="avatar" style={{ width: 26, height: 26, marginLeft: -6 }}>
+                  +{members.length - 5}
+                </span>
+              ) : null}
             </div>
 
             <button type="button" className="btn btn-subtle" onClick={() => setShowMembers(true)}>
@@ -337,8 +343,8 @@ export default function Board() {
           </select>
 
           <span className="small" style={{ color: 'rgba(255,255,255,0.85)' }}>
-            {lists.length} lists · {(data.cards ?? []).length} cards
-            {filtering ? ' · filtering (drag paused)' : ''}
+            {lists.length} lists · {cards.length} cards
+            {filtering ? ' · filter on, dragging paused' : ''}
           </span>
         </div>
 
@@ -348,101 +354,126 @@ export default function Board() {
           </div>
         ) : null}
 
-        <div className="lists">
-          {lists.map((list) => (
-            <ListColumn
-              key={list.id}
-              list={list}
-              cards={cardsByList.get(list.id) ?? []}
-              canEdit={canEdit}
-              filtering={filtering}
-              isTarget={dropTarget === list.id}
-              renderLabels={(card) => labelsByCard.get(card.id) ?? []}
-              assigneeOf={(card) => (card.assignee_id ? memberById.get(card.assignee_id) : null)}
-              checklistOf={(card) => {
-                const items = (checklistsByCard.get(card.id) ?? []).flatMap((item) => item.items || []);
-                return { done: items.filter((item) => item.is_completed).length, total: items.length };
-              }}
-              onOpenCard={(card) => setActiveCardId(card.id)}
-              onAddCard={addCard}
-              onRename={renameList}
-              onDelete={deleteList}
-              onDropCard={dropCard}
-              onDragOverList={setDropTarget}
-              onDragLeaveList={(listId) =>
-                setDropTarget((current) => (current === listId ? null : current))
-              }
-              onDragStartCard={setDragCard}
-              onDragEndCard={() => {
-                setDragCard(null);
-                setDragListId(null);
-                setDropTarget(null);
-              }}
-              onDragStartList={setDragListId}
-              onDropList={dropList}
-              draggingCardId={dragCard?.id}
-              draggingListId={dragListId}
-            />
-          ))}
+        <DragDropContext onDragEnd={onDragEnd}>
+          <div className="lists">
+            {lists.map((list, listIndex) => {
+              const listCards = cardsByList.get(list.id) ?? [];
 
-          {canEdit ? (
-            <div className="add-list">
-              {addingList ? (
-                <form className="add-list-form" onSubmit={addList}>
-                  <input
-                    className="input"
-                    autoFocus
-                    maxLength={80}
-                    placeholder="Enter list title…"
-                    value={listTitle}
-                    onChange={(event) => setListTitle(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape') {
-                        setAddingList(false);
-                        setListTitle('');
-                      }
-                    }}
-                  />
-                  <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
-                    <button type="submit" className="btn btn-primary btn-sm">
-                      Add list
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => {
-                        setAddingList(false);
-                        setListTitle('');
-                      }}
+              return (
+                <Droppable droppableId={list.id} key={list.id} isDropDisabled={dragDisabled}>
+                  {(provided, snapshot) => (
+                    <ListColumn
+                      list={list}
+                      cardCount={listCards.length}
+                      canEdit={canEdit}
+                      isDraggingOver={snapshot.isDraggingOver && !dragDisabled}
+                      droppableRef={provided.innerRef}
+                      droppableProps={provided.droppableProps}
+                      placeholder={provided.placeholder}
+                      onAddCard={addCard}
+                      onRename={renameList}
+                      onDelete={deleteList}
+                      onMoveList={moveList}
+                      canMoveLeft={listIndex > 0}
+                      canMoveRight={listIndex < lists.length - 1}
                     >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <button type="button" className="add-list-trigger" onClick={() => setAddingList(true)}>
-                  + Add another list
-                </button>
-              )}
-            </div>
-          ) : null}
+                      {listCards.map((card, index) => {
+                        const assignee = card.assignee_id ? memberById.get(card.assignee_id) : null;
+                        const progress = checklistProgress(checklists, card.id);
 
-          {lists.length === 0 ? (
-            <div className="empty" style={{ minWidth: 280, flex: 1 }}>
-              <h3>This board has no lists yet</h3>
-              <p>
-                {canEdit
-                  ? 'Lists are the stages your work moves through. Add To Do, In Progress and Done.'
-                  : 'The owner has not added any lists yet.'}
-              </p>
-              {canEdit ? (
-                <button type="button" className="btn btn-primary" onClick={() => setAddingList(true)}>
-                  Add the first list
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
+                        return (
+                          <Draggable
+                            draggableId={card.id}
+                            index={index}
+                            key={card.id}
+                            isDragDisabled={dragDisabled}
+                          >
+                            {(dragProvided, dragSnapshot) => (
+                              <div
+                                ref={dragProvided.innerRef}
+                                {...dragProvided.draggableProps}
+                                {...dragProvided.dragHandleProps}
+                                style={dragProvided.draggableProps.style}
+                              >
+                                <Card
+                                  card={card}
+                                  labels={labelsByCard.get(card.id) ?? []}
+                                  assignee={assignee}
+                                  checklistDone={progress.done}
+                                  checklistTotal={progress.total}
+                                  dragging={dragSnapshot.isDragging}
+                                  onOpen={() => setActiveCardId(card.id)}
+                                />
+                              </div>
+                            )}
+                          </Draggable>
+                        );
+                      })}
+                    </ListColumn>
+                  )}
+                </Droppable>
+              );
+            })}
+
+            {canEdit ? (
+              <div className="add-list">
+                {addingList ? (
+                  <form className="add-list-form" onSubmit={addList}>
+                    <input
+                      className="input"
+                      autoFocus
+                      maxLength={80}
+                      placeholder="Enter list title…"
+                      value={listTitle}
+                      onChange={(event) => setListTitle(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Escape') {
+                          setAddingList(false);
+                          setListTitle('');
+                        }
+                      }}
+                    />
+                    <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                      <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
+                        {busy ? 'Adding…' : 'Add list'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => {
+                          setAddingList(false);
+                          setListTitle('');
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <button type="button" className="add-list-trigger" onClick={() => setAddingList(true)}>
+                    + Add another list
+                  </button>
+                )}
+              </div>
+            ) : null}
+
+            {lists.length === 0 ? (
+              <div className="empty" style={{ minWidth: 280, flex: 1 }}>
+                <h3>This board has no lists yet</h3>
+                <p>
+                  {canEdit
+                    ? 'Lists are the stages your work moves through. Add To Do, In Progress and Done.'
+                    : 'The owner has not added any lists yet.'}
+                </p>
+                {canEdit ? (
+                  <button type="button" className="btn btn-primary" onClick={() => setAddingList(true)}>
+                    Add the first list
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </DragDropContext>
       </div>
 
       {activeCard ? (
@@ -486,7 +517,7 @@ function MembersModal({ boardId, members, canManage, onClose, onChanged }) {
 
   const invite = async (event) => {
     event.preventDefault();
-    if (!email.trim()) return;
+    if (!email.trim() || busy) return;
     setBusy(true);
     try {
       await api.addMember(boardId, { email: email.trim(), role });
@@ -538,7 +569,13 @@ function MembersModal({ boardId, members, canManage, onClose, onChanged }) {
       {members.map((member) => (
         <div
           key={member.userId}
-          style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '8px 0', borderBottom: '1px solid var(--border)' }}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 9,
+            padding: '8px 0',
+            borderBottom: '1px solid var(--border)',
+          }}
         >
           <Avatar name={member.fullName || member.email} src={member.avatarUrl} size={30} />
           <div style={{ flex: 1, minWidth: 0 }}>
