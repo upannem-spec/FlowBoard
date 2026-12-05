@@ -49,6 +49,21 @@ export async function assertListAccess(db, listId, userId, allowedRoles) {
   return { list: data, role };
 }
 
+/** A card may only be assigned to someone who is on the board. */
+export async function assertAssigneeIsMember(db, boardId, assigneeId) {
+  if (!assigneeId) return;
+
+  const { data, error } = await db
+    .from('board_members')
+    .select('user_id')
+    .eq('board_id', boardId)
+    .eq('user_id', assigneeId)
+    .maybeSingle();
+
+  if (error) throw new ApiError(500, 'DB_ERROR', 'Could not check that assignee.');
+  if (!data) throw ApiError.badRequest('assigneeId must be a member of this board.');
+}
+
 /** Resolves the board that owns a card, then authorizes. */
 export async function assertCardAccess(db, cardId, userId, allowedRoles) {
   const { data, error } = await db

@@ -53,7 +53,11 @@ export const userSearchSchema = z.object({
 });
 
 /* ------------------------------- boards ------------------------------ */
-const background = z.enum(['ocean', 'sunset', 'forest', 'grape', 'slate', 'candy']);
+const background = z.enum([
+  'sand', 'sage', 'mist', 'clay', 'lilac', 'stone',
+  // legacy names kept so older boards stay editable
+  'ocean', 'sunset', 'forest', 'grape', 'slate', 'candy',
+]);
 
 export const createBoardSchema = z.object({
   title: title(120),

@@ -209,7 +209,7 @@ export const addMember = asyncHandler(async (req, res) => {
   const { data: profile, error: profileError } = await req.db
     .from('profiles')
     .select('id, email, full_name')
-    .ilike('email', email)
+    .eq('email', email)
     .maybeSingle();
 
   if (profileError) throw new ApiError(500, 'DB_ERROR', profileError.message);
@@ -266,7 +266,8 @@ export const updateMemberRole = asyncHandler(async (req, res) => {
     .select('user_id, role')
     .maybeSingle();
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw new ApiError(500, 'DB_ERROR', 'Could not update that role.');
+  if (!data) throw ApiError.notFound('That user is not a member of this board.');
   res.json({ message: 'Role updated.', member: data });
 });
 

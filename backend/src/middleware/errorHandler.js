@@ -22,6 +22,9 @@ function fromDatabase(error) {
   if (code === '23514') return ApiError.badRequest('A value violates a database constraint.');
   if (code === '42501') return ApiError.forbidden('The database refused this operation (RLS policy).');
   if (code === '42P01') return ApiError.internal('Database schema is missing a table. Run database/schema.sql.');
+  if (code === '22P02' || code === '22007' || code === '22008') {
+    return ApiError.badRequest('A path or query value has an invalid format.');
+  }
 
   return null;
 }
@@ -56,7 +59,7 @@ export const errorHandler = (err, req, res, next) => {
       code: error instanceof ApiError ? error.code : 'INTERNAL_ERROR',
       message:
         error instanceof ApiError ? error.message : 'Unexpected server error. Please try again.',
-      ...(error.details ? { details: error.details } : {}),
+      ...(error.details && error.code !== 'DB_ERROR' ? { details: error.details } : {}),
       ...(env.isProduction || error instanceof ApiError ? {} : { stack: error.stack }),
     },
   });

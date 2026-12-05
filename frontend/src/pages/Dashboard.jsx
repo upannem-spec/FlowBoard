@@ -15,6 +15,13 @@ const COVER_CLASS = {
   clay: 'cover-clay',
   lilac: 'cover-lilac',
   stone: 'cover-stone',
+  // legacy names from earlier boards
+  ocean: 'cover-mist',
+  sunset: 'cover-clay',
+  forest: 'cover-sage',
+  grape: 'cover-lilac',
+  slate: 'cover-stone',
+  candy: 'cover-sand',
 };
 
 export default function Dashboard() {

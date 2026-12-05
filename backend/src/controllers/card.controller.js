@@ -1,6 +1,11 @@
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { assertListAccess, assertCardAccess, EDIT_ROLES } from '../services/boardAccess.js';
+import {
+  assertListAccess,
+  assertCardAccess,
+  assertAssigneeIsMember,
+  EDIT_ROLES,
+} from '../services/boardAccess.js';
 import { nextPosition, renumber } from '../utils/positions.js';
 
 const CARD_FIELDS =
@@ -10,6 +15,8 @@ const CARD_FIELDS =
 export const createCard = asyncHandler(async (req, res) => {
   const { list } = await assertListAccess(req.db, req.params.id, req.user.id, EDIT_ROLES);
   const { title, description, priority, dueDate, assigneeId } = req.validated.body;
+
+  await assertAssigneeIsMember(req.db, list.board_id, assigneeId);
 
   const position = await nextPosition(req.db, 'cards', 'list_id', list.id);
 
@@ -50,9 +57,11 @@ export const getCard = asyncHandler(async (req, res) => {
 
 /** PATCH /api/cards/:id */
 export const updateCard = asyncHandler(async (req, res) => {
-  const { card } = await assertCardAccess(req.db, req.params.id, req.user.id, EDIT_ROLES);
+  const { card, boardId } = await assertCardAccess(req.db, req.params.id, req.user.id, EDIT_ROLES);
 
   const { title, description, priority, dueDate, assigneeId, isDone } = req.validated.body;
+
+  if (assigneeId !== undefined) await assertAssigneeIsMember(req.db, boardId, assigneeId);
 
   const patch = {};
   if (title !== undefined) patch.title = title;
@@ -69,7 +78,8 @@ export const updateCard = asyncHandler(async (req, res) => {
     .select(CARD_FIELDS)
     .maybeSingle();
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw new ApiError(500, 'DB_ERROR', 'Could not update that card.');
+  if (!data) throw ApiError.notFound('That card no longer exists.');
   res.json({ message: 'Card updated.', card: data });
 });
 
@@ -89,11 +99,14 @@ export const deleteCard = asyncHandler(async (req, res) => {
  * never run out of precision.
  */
 export const moveCard = asyncHandler(async (req, res) => {
-  const { card } = await assertCardAccess(req.db, req.params.id, req.user.id, EDIT_ROLES);
+  const { card, boardId } = await assertCardAccess(req.db, req.params.id, req.user.id, EDIT_ROLES);
   const { listId, position } = req.validated.body;
 
-  // Authorization on the destination list as well.
-  await assertListAccess(req.db, listId, req.user.id, EDIT_ROLES);
+  // Authorization on the destination list as well, and it must be the same board.
+  const { list: targetList } = await assertListAccess(req.db, listId, req.user.id, EDIT_ROLES);
+  if (targetList.board_id !== boardId) {
+    throw ApiError.badRequest('listId must belong to the same board as the card.');
+  }
 
   const { data: targetCards, error: fetchError } = await req.db
     .from('cards')
@@ -116,6 +129,14 @@ export const moveCard = asyncHandler(async (req, res) => {
 
   await renumber(req.db, 'cards', ordered);
 
-  const { data: moved } = await req.db.from('cards').select(CARD_FIELDS).eq('id', card.id).maybeSingle();
+  const { data: moved, error: movedError } = await req.db
+    .from('cards')
+    .select(CARD_FIELDS)
+    .eq('id', card.id)
+    .maybeSingle();
+
+  if (movedError) throw new ApiError(500, 'DB_ERROR', 'Card moved, but could not be re-read.');
+  if (!moved) throw ApiError.notFound('That card no longer exists.');
+
   res.json({ message: 'Card moved.', card: moved, orderedIds: ordered });
 });

@@ -33,7 +33,8 @@ export const updateList = asyncHandler(async (req, res) => {
     .select('id, board_id, title, position, updated_at')
     .maybeSingle();
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw new ApiError(500, 'DB_ERROR', 'Could not update that list.');
+  if (!data) throw ApiError.notFound('That list no longer exists.');
   res.json({ message: 'List updated.', list: data });
 });
 
@@ -60,6 +61,12 @@ export const reorderLists = asyncHandler(async (req, res) => {
   const unknown = orderedIds.filter((id) => !validIds.has(id));
   if (unknown.length) {
     throw ApiError.badRequest('orderedIds contains ids that do not belong to this board.', { unknown });
+  }
+
+  // A partial list would leave two columns sharing a position.
+  const missing = [...validIds].filter((id) => !orderedIds.includes(id));
+  if (missing.length) {
+    throw ApiError.badRequest('orderedIds must include every list on the board.', { missing });
   }
 
   await renumber(req.db, 'lists', orderedIds);

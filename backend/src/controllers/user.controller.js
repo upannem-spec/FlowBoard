@@ -39,12 +39,11 @@ export const updateMyProfile = asyncHandler(async (req, res) => {
 export const searchUsers = asyncHandler(async (req, res) => {
   const { search } = req.validated.query;
 
-  // Strip characters that carry meaning in a PostgREST filter expression
-  // (, . ( ) : *) so a search term cannot inject extra conditions.
-  const term = search.replace(/[,.():*%\\]/g, ' ').trim();
-  if (term.length < 2) {
-    return res.json({ users: [] });
-  }
+  // Strip characters that carry meaning in a PostgREST filter expression so a
+  // search term cannot inject extra conditions, then escape LIKE wildcards.
+  const clean = search.replace(/[,()*:"'\\]/g, ' ').trim();
+  if (clean.length < 2) return res.json({ users: [] });
+  const term = clean.replace(/([%_])/g, '\\$1');
 
   const { data, error } = await req.db
     .from('profiles')

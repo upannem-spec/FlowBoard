@@ -6,7 +6,7 @@ import { env } from './config/env.js';
 import { authClient } from './config/supabase.js';
 import routes from './routes/index.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
-import { apiLimiter } from './middleware/rateLimit.js';
+import { apiLimiter, healthLimiter } from './middleware/rateLimit.js';
 
 const app = express();
 
@@ -33,7 +33,7 @@ app.use(express.json({ limit: '100kb' }));
 app.use(morgan(env.isProduction ? 'combined' : 'dev'));
 
 /** Liveness + database reachability probe. */
-app.get('/api/health', async (req, res) => {
+app.get('/api/health', healthLimiter, async (req, res) => {
   let database = 'unreachable';
   try {
     const { error } = await authClient

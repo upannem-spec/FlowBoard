@@ -1,4 +1,5 @@
 import { authClient, supabaseForUser } from '../config/supabase.js';
+import { env } from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -77,11 +78,13 @@ export const login = asyncHandler(async (req, res) => {
   // Query as the signed-in user: profiles is protected by RLS, so the
   // anonymous client would silently return no row.
   const userDb = supabaseForUser(data.session.access_token);
-  const { data: profile } = await userDb
+  const { data: profile, error: profileError } = await userDb
     .from('profiles')
     .select('id, email, full_name, job_title, avatar_url')
     .eq('id', data.user.id)
     .maybeSingle();
+
+  if (profileError) throw new ApiError(500, 'DB_ERROR', 'Could not load your profile.');
 
   res.json({
     message: 'Signed in successfully.',
@@ -111,10 +114,22 @@ export const refresh = asyncHandler(async (req, res) => {
   });
 });
 
-/** POST /api/auth/logout */
+/** POST /api/auth/logout - revokes the refresh token server-side. */
 export const logout = asyncHandler(async (req, res) => {
-  const { error } = await req.db.auth.signOut({ scope: 'local' });
-  if (error) throw new ApiError(500, 'AUTH_ERROR', error.message);
+  // supabase-js only calls GoTrue when the client holds a session; a client
+  // built from a bare Authorization header does not, so call the endpoint.
+  const response = await fetch(`${env.supabaseUrl}/auth/v1/logout`, {
+    method: 'POST',
+    headers: {
+      apikey: env.supabaseAnonKey,
+      Authorization: `Bearer ${req.accessToken}`,
+    },
+  });
+
+  if (!response.ok && ![401, 403].includes(response.status)) {
+    throw new ApiError(502, 'AUTH_ERROR', 'Could not revoke the session. Try again.');
+  }
+
   res.status(204).send();
 });
 

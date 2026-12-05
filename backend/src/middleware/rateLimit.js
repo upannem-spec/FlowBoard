@@ -14,6 +14,15 @@ export const authLimiter = rateLimit({
   },
 });
 
+/** Health probes hit the database, so they get their own small budget. */
+export const healthLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { code: 'TOO_MANY_REQUESTS', message: 'Too many health checks.' } },
+});
+
 /** General API ceiling. */
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

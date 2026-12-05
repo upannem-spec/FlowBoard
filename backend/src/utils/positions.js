@@ -22,7 +22,7 @@ export async function nextPosition(db, table, column, value) {
 
 /** Re-numbers the given ids 1000, 2000, 3000 ... in the order supplied. */
 export async function renumber(db, table, orderedIds) {
-  await Promise.all(
+  const results = await Promise.all(
     orderedIds.map((id, index) =>
       db
         .from(table)
@@ -30,4 +30,9 @@ export async function renumber(db, table, orderedIds) {
         .eq('id', id)
     )
   );
+
+  const failed = results.find((result) => result?.error);
+  if (failed) {
+    throw new ApiError(500, 'DB_ERROR', `Could not save the new order (${failed.error.message}).`);
+  }
 }

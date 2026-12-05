@@ -65,8 +65,11 @@ export const deleteComment = asyncHandler(async (req, res) => {
   if (findError) throw new ApiError(500, 'DB_ERROR', findError.message);
   if (!comment) throw ApiError.notFound('Comment not found.');
 
+  // A viewer may delete their own comment, so authorize any board role here and
+  // let the author / manager test below decide.
   const { role } = await assertCardAccess(req.db, comment.card_id, req.user.id, [
     ...EDIT_ROLES,
+    'viewer',
   ]);
 
   const isAuthor = comment.user_id === req.user.id;
