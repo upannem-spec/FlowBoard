@@ -123,7 +123,7 @@ roles, and a server that authorises every request.
 - Rate limiting (separate budget for `/api/health`), Helmet security headers, strict CORS allow-list.
 - **Light and dark themes** driven by CSS custom properties on `<html data-theme>`, with the choice
   persisted in `localStorage` and applied before first paint (no flash).
-- 18 automated unit tests (`node --test`: 11 schema + 7 card-ordering) and a 43-request Postman
+- 18 automated unit tests (`node --test`: 11 schema + 7 card-ordering) and a 46-request Postman
   collection with assertions.
 
 ## 6. Technology Stack
@@ -364,7 +364,7 @@ themselves to `owner` (insert or update), and `boards.owner_id` can no longer be
 ## 12. API Endpoints and Documentation
 
 Base URL: `https://flowboard-55xk.onrender.com/api` (local: `http://localhost:5000/api`)
-Full request/response reference: [`docs/API.md`](docs/API.md) · Postman collection: [`postman/`](postman/)
+Full request/response reference: [`docs/API.md`](docs/API.md) · Postman collection: [`docs/postman/`](docs/postman/)
 
 **Health**
 
@@ -516,6 +516,9 @@ trello-clone-capstone/
 │   ├── schema.sql
 │   └── seed.sql
 ├── docs/
+│   ├── postman/
+│   │   ├── FlowBoard.postman_collection.json
+│   │   └── FlowBoard.postman_environment.json
 │   ├── screenshots/
 │   │   └── README.md
 │   ├── API.md
@@ -562,9 +565,6 @@ trello-clone-capstone/
 │   ├── package.json
 │   ├── vercel.json
 │   └── vite.config.js
-├── postman/
-│   ├── FlowBoard-API.postman_collection.json
-│   └── FlowBoard-Local.postman_environment.json
 ├── supabase/
 │   ├── .temp/
 │   │   ├── cli-latest
@@ -602,7 +602,7 @@ trello-clone-capstone/
 | Authentication + authorization | `backend/src/middleware/auth.js`, `services/boardAccess.js`, RLS in `database/schema.sql` |
 | CRUD operations | `backend/src/controllers/*.controller.js` |
 | Online database integration | `backend/src/config/supabase.js`, `database/schema.sql`, `supabase/migrations/` |
-| API tests | `postman/`, `backend/tests/` |
+| API tests | `docs/postman/`, `backend/tests/` |
 
 ## 14. Installation and Setup Instructions
 
@@ -655,8 +655,8 @@ npm run dev               # http://localhost:5173
 ```bash
 cd backend && npm test
 
-npx newman run ../postman/FlowBoard-API.postman_collection.json \
-  -e ../postman/FlowBoard-Local.postman_environment.json
+npx newman run ../docs/postman/FlowBoard.postman_collection.json \
+  -e ../docs/postman/FlowBoard.postman_environment.json
 ```
 
 ## 15. Environment Variables Configuration

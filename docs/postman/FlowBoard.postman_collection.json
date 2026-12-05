@@ -1,0 +1,1941 @@
+{
+  "info": {
+    "_postman_id": "flowboard-final-0001",
+    "name": "FlowBoard API",
+    "description": "Complete FlowBoard API collection: 41 endpoints across 11 folders.\n\nEvery id is captured automatically by the test scripts, so the only thing you must set is the environment. Run the folders top to bottom; the last folder deletes what the run created.\n\nAuth: Supabase issues the JWT. `token` and `refresh_token` are filled by the Login request and every later request sends `Authorization: Bearer {{token}}`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://flowboard-55xk.onrender.com/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Health",
+      "description": "Service liveness and database reachability. No auth.",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Returns 200 with `database: connected` when Supabase is reachable, 503 when it is not.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Service reports ok\", () => pm.expect(j.status).to.eql(\"ok\"));",
+                  "pm.test(\"Database is connected\", () => pm.expect(j.database).to.eql(\"connected\"));",
+                  "console.log(\"PASS - database: \" + j.database);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Auth",
+      "description": "Register, log in, verify the token, refresh, log out. Negative cases at the end.",
+      "item": [
+        {
+          "name": "Register test user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "201 on first run, 409 if the account already exists. Either is fine: the next request logs in.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"{{test_name}}\",\n  \"email\": \"{{test_email}}\",\n  \"password\": \"{{test_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created or already registered\", () => pm.expect([201, 409]).to.include(pm.response.code));",
+                  "if (pm.response.code === 201) {",
+                  "  const j = pm.response.json();",
+                  "  pm.test(\"Session returned (confirm-email is off)\", () => pm.expect(j.session).to.be.an(\"object\"));",
+                  "  pm.environment.set(\"token\", j.session.accessToken);",
+                  "  pm.environment.set(\"refresh_token\", j.session.refreshToken);",
+                  "  console.log(\"PASS - registered and token saved\");",
+                  "} else {",
+                  "  console.log(\"INFO - user already exists, logging in next\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Saves `token` and `refresh_token`. Every later request uses them.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{test_email}}\",\n  \"password\": \"{{test_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Access token returned\", () => pm.expect(j.session.accessToken).to.be.a(\"string\"));",
+                  "pm.test(\"Refresh token returned\", () => pm.expect(j.session.refreshToken).to.be.a(\"string\"));",
+                  "pm.environment.set(\"token\", j.session.accessToken);",
+                  "pm.environment.set(\"refresh_token\", j.session.refreshToken);",
+                  "console.log(\"PASS - token saved: \" + j.session.accessToken.slice(0, 16) + \"...\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get current user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Verifies the Bearer token and returns the profile row created by the database trigger."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const u = pm.response.json().user;",
+                  "pm.test(\"Profile has an id\", () => pm.expect(u.id).to.be.a(\"string\"));",
+                  "pm.test(\"Same account as the environment\", () => pm.expect(u.email).to.eql(pm.environment.get(\"test_email\")));",
+                  "pm.environment.set(\"user_id\", u.id);",
+                  "console.log(\"PASS - user_id saved: \" + u.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Exchanges the refresh token for a new pair and overwrites both variables.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"New access token issued\", () => pm.expect(j.session.accessToken).to.be.a(\"string\"));",
+                  "pm.environment.set(\"token\", j.session.accessToken);",
+                  "pm.environment.set(\"refresh_token\", j.session.refreshToken);",
+                  "console.log(\"PASS - session refreshed\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Revokes the session at GoTrue. Returns 204 with no body."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "console.log(\"PASS - session revoked\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login again after logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Re-establishes a working token for the rest of the run.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{test_email}}\",\n  \"password\": \"{{test_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json().session.accessToken;",
+                  "pm.environment.set(\"token\", t);",
+                  "pm.environment.set(\"refresh_token\", pm.response.json().session.refreshToken);",
+                  "pm.test(\"Token saved\", () => pm.expect(t).to.be.a(\"string\"));",
+                  "console.log(\"PASS - re-authenticated\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get me with no token (expect 401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error code is UNAUTHORIZED\", () => pm.expect(pm.response.json().error.code).to.eql(\"UNAUTHORIZED\"));",
+                  "console.log(\"PASS - anonymous request rejected\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get me with a bad token (expect 401)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer invalidtoken123"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error code is INVALID_TOKEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_TOKEN\"));",
+                  "console.log(\"PASS - invalid token rejected\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Users",
+      "description": "Own profile and the user lookup used by the invite dialog.",
+      "item": [
+        {
+          "name": "Get my profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Profile has an email\", () => pm.expect(pm.response.json().profile.email).to.be.a(\"string\"));",
+                  "console.log(\"PASS - profile loaded\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update my profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "description": "The API uses camelCase: `fullName` and `jobTitle`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Postman Tester\",\n  \"jobTitle\": \"QA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json().profile;",
+                  "pm.test(\"Name persisted\", () => pm.expect(p.full_name).to.eql(\"Postman Tester\"));",
+                  "console.log(\"PASS - profile updated\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users?search=postman",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users?search=postman"
+              ]
+            },
+            "description": "Email addresses are deliberately not returned by this endpoint."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const users = pm.response.json().users;",
+                  "pm.test(\"Returns an array\", () => pm.expect(users).to.be.an(\"array\"));",
+                  "pm.test(\"No email leaked\", () => users.forEach((u) => pm.expect(u).to.not.have.property(\"email\")));",
+                  "console.log(\"PASS - \" + users.length + \" user(s) found, no emails exposed\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Boards",
+      "description": "Create a board (it arrives with three lists), read it, rename it.",
+      "item": [
+        {
+          "name": "List my boards",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/boards",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Returns a boards array\", () => pm.expect(j.boards).to.be.an(\"array\"));",
+                  "pm.test(\"Every board carries my role\", () => j.boards.forEach((b) => pm.expect(b).to.have.property(\"role\")));",
+                  "console.log(\"PASS - \" + j.count + \" board(s)\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create board",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/boards",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards"
+              ]
+            },
+            "description": "`background` is an enum: blue | green | orange | red | purple | grey. Three default lists are created with it.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Test Board {{$timestamp}}\",\n  \"description\": \"Created by the Postman collection\",\n  \"background\": \"green\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Board id returned\", () => pm.expect(j.board.id).to.be.a(\"string\"));",
+                  "pm.test(\"Default lists created\", () => pm.expect(j.defaultListsCreated).to.be.true);",
+                  "pm.environment.set(\"board_id\", j.board.id);",
+                  "console.log(\"PASS - board_id saved: \" + j.board.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get board with lists and cards",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/boards/{{board_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards",
+                "{{board_id}}"
+              ]
+            },
+            "description": "Saves `list_id`, `second_list_id` and the reversed `ordered_ids` used by the reorder request."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Three default lists\", () => pm.expect(j.lists.length).to.eql(3));",
+                  "pm.test(\"Lists are named To Do, In Progress, Done\", () => pm.expect(j.lists.map((l) => l.title)).to.eql([\"To Do\", \"In Progress\", \"Done\"]));",
+                  "pm.test(\"permissions block present\", () => pm.expect(j.permissions).to.have.all.keys(\"canEdit\", \"canManage\", \"canDelete\"));",
+                  "pm.environment.set(\"list_id\", j.lists[0].id);",
+                  "pm.environment.set(\"second_list_id\", j.lists[1].id);",
+                  "pm.environment.set(\"ordered_ids\", JSON.stringify(j.lists.map((l) => l.id).reverse()));",
+                  "console.log(\"PASS - list_id, second_list_id and ordered_ids saved\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rename board",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/boards/{{board_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards",
+                "{{board_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Board Renamed\",\n  \"background\": \"purple\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json().board;",
+                  "pm.test(\"Title persisted\", () => pm.expect(b.title).to.eql(\"Postman Board Renamed\"));",
+                  "console.log(\"PASS - board renamed\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 Members",
+      "description": "Needs a second account, so it registers one first (without touching the working token).",
+      "item": [
+        {
+          "name": "Register second user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "The token from this response is deliberately NOT saved, so the owner stays logged in.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"{{member_name}}\",\n  \"email\": \"{{member_email}}\",\n  \"password\": \"{{member_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created or already registered\", () => pm.expect([201, 409]).to.include(pm.response.code));",
+                  "console.log(\"PASS - second account ready (\" + pm.response.code + \")\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List board members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/boards/{{board_id}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards",
+                "{{board_id}}",
+                "members"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const m = pm.response.json().members;",
+                  "pm.test(\"Owner is a member\", () => pm.expect(m[0].role).to.eql(\"owner\"));",
+                  "console.log(\"PASS - \" + m.length + \" member(s)\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invite the second user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/boards/{{board_id}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards",
+                "{{board_id}}",
+                "members"
+              ]
+            },
+            "description": "201 when invited, 409 if already a member (a second run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{member_email}}\",\n  \"role\": \"member\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invited or already a member\", () => pm.expect([201, 409]).to.include(pm.response.code));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.environment.set(\"member_user_id\", pm.response.json().member.userId);",
+                  "  console.log(\"PASS - member_user_id saved\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Downgrade member to viewer",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/boards/{{board_id}}/members/{{member_user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards",
+                "{{board_id}}",
+                "members",
+                "{{member_user_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"viewer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Role is now viewer\", () => pm.expect(pm.response.json().member.role).to.eql(\"viewer\"));",
+                  "console.log(\"PASS - role changed to viewer\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove the member",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/boards/{{board_id}}/members/{{member_user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards",
+                "{{board_id}}",
+                "members",
+                "{{member_user_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "console.log(\"PASS - member removed\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 Lists",
+      "description": "Create, rename and reorder. `ordered_ids` was captured by the board request.",
+      "item": [
+        {
+          "name": "Create list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/boards/{{board_id}}/lists",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards",
+                "{{board_id}}",
+                "lists"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman List\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const l = pm.response.json().list;",
+                  "pm.environment.set(\"new_list_id\", l.id);",
+                  "pm.test(\"List id returned\", () => pm.expect(l.id).to.be.a(\"string\"));",
+                  "console.log(\"PASS - new_list_id saved\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rename list",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/lists/{{new_list_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "lists",
+                "{{new_list_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman List Renamed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"New title saved\", () => pm.expect(pm.response.json().list.title).to.eql(\"Postman List Renamed\"));",
+                  "console.log(\"PASS - list renamed\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reorder lists",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/boards/{{board_id}}/lists/reorder",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards",
+                "{{board_id}}",
+                "lists",
+                "reorder"
+              ]
+            },
+            "description": "`ordered_ids` is a JSON array string saved by the board request, so the body reads { \"orderedIds\": [...] }.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderedIds\": \"{{ordered_ids}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Order echoed back\", () => pm.expect(pm.response.json().orderedIds.length).to.be.at.least(3));",
+                  "console.log(\"PASS - lists reordered\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 Cards",
+      "description": "Create, read, update and move a card between lists.",
+      "item": [
+        {
+          "name": "Create card",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/lists/{{list_id}}/cards",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "lists",
+                "{{list_id}}",
+                "cards"
+              ]
+            },
+            "description": "Field names are camelCase: `dueDate`, `assigneeId`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Test Card\",\n  \"description\": \"Created by the collection\",\n  \"priority\": \"medium\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json().card;",
+                  "pm.environment.set(\"card_id\", c.id);",
+                  "pm.test(\"Card id returned\", () => pm.expect(c.id).to.be.a(\"string\"));",
+                  "console.log(\"PASS - card_id saved: \" + c.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get card",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cards/{{card_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cards",
+                "{{card_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Title matches\", () => pm.expect(pm.response.json().card.title).to.eql(\"Postman Test Card\"));",
+                  "console.log(\"PASS - card read back\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update card",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cards/{{card_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cards",
+                "{{card_id}}"
+              ]
+            },
+            "description": "`dueDate` is YYYY-MM-DD. Priority is low | medium | high | urgent.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated Card Title\",\n  \"description\": \"Updated via Postman\",\n  \"priority\": \"high\",\n  \"dueDate\": \"2027-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json().card;",
+                  "pm.test(\"Priority updated\", () => pm.expect(c.priority).to.eql(\"high\"));",
+                  "pm.test(\"Due date stored\", () => pm.expect(c.due_date).to.eql(\"2027-01-01\"));",
+                  "console.log(\"PASS - card updated\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Move card to In Progress",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cards/{{card_id}}/move",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cards",
+                "{{card_id}}",
+                "move"
+              ]
+            },
+            "description": "The drag-and-drop endpoint: destination list plus the zero-based index.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"listId\": \"{{second_list_id}}\",\n  \"position\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Card is in the target list\", () => pm.expect(j.card.list_id).to.eql(pm.environment.get(\"second_list_id\")));",
+                  "console.log(\"PASS - card moved to In Progress\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 Comments",
+      "description": "Add and list comments. Deletion happens in the cleanup folder.",
+      "item": [
+        {
+          "name": "Add comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cards/{{card_id}}/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cards",
+                "{{card_id}}",
+                "comments"
+              ]
+            },
+            "description": "The field is `body`, not `content`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"This is a test comment from Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json().comment;",
+                  "pm.environment.set(\"comment_id\", c.id);",
+                  "pm.test(\"Comment id returned\", () => pm.expect(c.id).to.be.a(\"string\"));",
+                  "console.log(\"PASS - comment_id saved\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List comments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cards/{{card_id}}/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cards",
+                "{{card_id}}",
+                "comments"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json().comments;",
+                  "pm.test(\"At least one comment\", () => pm.expect(c.length).to.be.at.least(1));",
+                  "pm.test(\"Author name resolved\", () => pm.expect(c[0]).to.have.property(\"authorName\"));",
+                  "console.log(\"PASS - \" + c.length + \" comment(s)\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 Checklists",
+      "description": "Checklist, two items, toggle one, delete it, then delete the checklist.",
+      "item": [
+        {
+          "name": "Create checklist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cards/{{card_id}}/checklists",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cards",
+                "{{card_id}}",
+                "checklists"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Checklist\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const cl = pm.response.json().checklist;",
+                  "pm.environment.set(\"checklist_id\", cl.id);",
+                  "pm.test(\"Checklist id returned\", () => pm.expect(cl.id).to.be.a(\"string\"));",
+                  "console.log(\"PASS - checklist_id saved\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add first item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/checklists/{{checklist_id}}/items",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "checklists",
+                "{{checklist_id}}",
+                "items"
+              ]
+            },
+            "description": "The field is `text`, not `content`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"First checklist item\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const it = pm.response.json().item;",
+                  "pm.environment.set(\"checklist_item_id\", it.id);",
+                  "pm.test(\"Item starts incomplete\", () => pm.expect(it.is_completed).to.be.false);",
+                  "console.log(\"PASS - checklist_item_id saved\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add second item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/checklists/{{checklist_id}}/items",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "checklists",
+                "{{checklist_id}}",
+                "items"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Second checklist item\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "console.log(\"PASS - second item added\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tick the first item",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/checklists/{{checklist_id}}/items/{{checklist_item_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "checklists",
+                "{{checklist_id}}",
+                "items",
+                "{{checklist_item_id}}"
+              ]
+            },
+            "description": "The field is `isCompleted` (camelCase), not `is_completed`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isCompleted\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Item marked complete\", () => pm.expect(pm.response.json().item.is_completed).to.be.true);",
+                  "console.log(\"PASS - item completed\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the item",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/checklists/{{checklist_id}}/items/{{checklist_item_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "checklists",
+                "{{checklist_id}}",
+                "items",
+                "{{checklist_item_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "console.log(\"PASS - item deleted\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the checklist",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/checklists/{{checklist_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "checklists",
+                "{{checklist_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "console.log(\"PASS - checklist deleted\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10 Labels",
+      "description": "Board labels with a colour enum, then attach and detach on a card.",
+      "item": [
+        {
+          "name": "List board labels",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/boards/{{board_id}}/labels",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards",
+                "{{board_id}}",
+                "labels"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Returns an array\", () => pm.expect(pm.response.json().labels).to.be.an(\"array\"));",
+                  "console.log(\"PASS - labels listed\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create label",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/boards/{{board_id}}/labels",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards",
+                "{{board_id}}",
+                "labels"
+              ]
+            },
+            "description": "`color` is an enum: red | orange | yellow | green | blue | purple \u2014 not a hex code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Urgent\",\n  \"color\": \"red\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created or already exists\", () => pm.expect([201, 409]).to.include(pm.response.code));",
+                  "if (pm.response.code === 201) {",
+                  "  const l = pm.response.json().label;",
+                  "  pm.environment.set(\"label_id\", l.id);",
+                  "  pm.test(\"Colour stored\", () => pm.expect(l.color).to.eql(\"red\"));",
+                  "  console.log(\"PASS - label_id saved\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update label",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/boards/{{board_id}}/labels/{{label_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards",
+                "{{board_id}}",
+                "labels",
+                "{{label_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Critical\",\n  \"color\": \"purple\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Colour updated\", () => pm.expect(pm.response.json().label.color).to.eql(\"purple\"));",
+                  "console.log(\"PASS - label updated\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Attach label to card",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cards/{{card_id}}/labels/{{label_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cards",
+                "{{card_id}}",
+                "labels",
+                "{{label_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Attached\", () => pm.expect([200, 201]).to.include(pm.response.code));",
+                  "console.log(\"PASS - label attached (\" + pm.response.code + \")\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detach label from card",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cards/{{card_id}}/labels/{{label_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cards",
+                "{{card_id}}",
+                "labels",
+                "{{label_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "console.log(\"PASS - label detached\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "11 Cleanup",
+      "description": "Deletes everything the run created, in dependency order. Board last.",
+      "item": [
+        {
+          "name": "Delete comment",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/comments/{{comment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "comments",
+                "{{comment_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "console.log(\"PASS - comment deleted\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete card",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/cards/{{card_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cards",
+                "{{card_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "console.log(\"PASS - card deleted\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the extra list",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/lists/{{new_list_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "lists",
+                "{{new_list_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "console.log(\"PASS - list deleted\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the label",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/boards/{{board_id}}/labels/{{label_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards",
+                "{{board_id}}",
+                "labels",
+                "{{label_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "console.log(\"PASS - label deleted\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete board",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/boards/{{board_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards",
+                "{{board_id}}"
+              ]
+            },
+            "description": "Owner only. Lists, cards, comments, checklists and label links cascade."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));",
+                  "console.log(\"PASS - board deleted, run complete\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

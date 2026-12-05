@@ -1,70 +1,93 @@
 # API Testing with Postman
 
-The collection in this folder exercises **every** endpoint of the FlowBoard API with assertions and
-automatic variable chaining (`boardId` → `listId` → `cardId` → `commentId`).
+Two files, both in this folder:
 
 | File | Purpose |
 |---|---|
-| `FlowBoard-API.postman_collection.json` | 30 requests in 6 folders, with test scripts |
-| `FlowBoard-Local.postman_environment.json` | `baseUrl`, credentials and id variables |
+| `postman/FlowBoard.postman_collection.json` | 46 requests in 11 folders, covering all 41 endpoints |
+| `postman/FlowBoard.postman_environment.json` | `base_url` plus every variable the run fills in |
 
 ## 1. Import
 
-1. Postman → **Import** → drag both JSON files in.
-2. Select the **FlowBoard - Local** environment in the top-right dropdown.
+1. Open Postman → **Import**
+2. Drag in **both** JSON files (or Import → Folder → select this folder)
+3. Top-right environment dropdown → select **FlowBoard Environment**
 
-## 2. Configure
+## 2. Nothing to fill in
 
-Edit the environment:
+Every id is captured by the test scripts as the run goes:
 
-| Variable | Value |
-|---|---|
-| `baseUrl` | `http://localhost:5000/api` (or your Render URL) |
-| `email` | a **new** e-mail address for the register test |
-| `password` | `secret123` (must contain a letter and a number) |
-| `fullName` | any display name |
+```
+login            -> token, refresh_token
+GET /auth/me     -> user_id
+POST /boards     -> board_id
+GET /boards/:id  -> list_id, second_list_id, ordered_ids
+POST /lists      -> new_list_id
+POST /cards      -> card_id
+POST /comments   -> comment_id
+POST /checklists -> checklist_id
+POST /items      -> checklist_item_id
+POST /labels     -> label_id
+POST /members    -> member_user_id
+```
 
-> Turn **Confirm email** off in Supabase → Authentication → Providers → Email, otherwise the
-> login test cannot sign in without clicking the e-mail link first.
+The only values you might change are the three account variables, and only if you want different
+ones: `test_email`, `test_password`, `test_name` (plus `member_email` / `member_password` for the
+second account the Members folder creates).
 
-## 3. Run in order
+## 3. Run
 
-Run the folders top to bottom. `01 - Health & Public` needs no account; the rest needs a signed-in
-user, which `02 - Authentication` creates.
+Collection Runner → **FlowBoard API** → **Run**. Folders execute top to bottom, which matters: the
+last folder deletes what the run created.
 
 | Folder | Requests | What it proves |
 |---|---|---|
-| 01 - Health & Public | 5 | Service is up, database reachable, protected routes return 401, validation returns 400 |
-| 02 - Authentication | 6 | Register, login, `me`, refresh, logout, invalid credentials → 401 |
-| 03 - Boards CRUD | 5 | Create / list / read / update / archive a board |
-| 04 - Lists & Cards | 8 | List create/rename/reorder, card create/read/update/move/delete |
-| 05 - Members & RBAC | 4 | Invite a member, change role, forbidden action → 403, remove member |
-| 06 - Comments | 3 | Add, list and delete a comment |
+| 01 Health | 1 | Service up, database reachable |
+| 02 Auth | 8 | Register, login, token verify, refresh, logout, and two 401 rejections |
+| 03 Users | 3 | Profile read/update, user search returns no emails |
+| 04 Boards | 4 | List, create (+3 default lists), read, rename |
+| 05 Members | 5 | Second account, invite, role change, removal |
+| 06 Lists | 3 | Create, rename, reorder |
+| 07 Cards | 4 | Create, read, update, move between lists |
+| 08 Comments | 2 | Add, list |
+| 09 Checklists | 6 | Create, two items, tick, delete item, delete checklist |
+| 10 Labels | 5 | List, create, update, attach, detach |
+| 11 Cleanup | 5 | Delete comment, card, list, label, board |
 
 ## 4. Command line (Newman)
 
 ```bash
 npm install -g newman
 
-newman run postman/FlowBoard-API.postman_collection.json \
-  -e postman/FlowBoard-Local.postman_environment.json \
-  --reporters cli,json \
-  --reporter-json-export postman/newman-report.json
+newman run docs/postman/FlowBoard.postman_collection.json \
+  -e docs/postman/FlowBoard.postman_environment.json \
+  --reporters cli,json --reporter-json-export newman-report.json
 ```
 
 Run a single folder:
 
 ```bash
-newman run postman/FlowBoard-API.postman_collection.json \
-  -e postman/FlowBoard-Local.postman_environment.json \
-  --folder "01 - Health & Public"
+newman run docs/postman/FlowBoard.postman_collection.json \
+  -e docs/postman/FlowBoard.postman_environment.json \
+  --folder "02 Auth"
 ```
 
-## 5. RBAC checks worth showing in a demo
+## 5. Expected result
 
-1. Invite a second account as `viewer`, then sign in as that account and try
-   `POST /boards/:id/lists` → **403 FORBIDDEN**.
-2. As `member`, try `DELETE /boards/:id` → **403**; as the `owner` it returns **204**.
-3. Send any request without a token → **401 UNAUTHORIZED**.
-4. Send `POST /auth/register` with `password: "abc"` → **400** with
-   `details[0].field = "password"`.
+**46/46 passing** on a fresh run, roughly 25 seconds plus whatever Render's cold start costs (the
+first request can take up to a minute if the free instance was asleep).
+
+Two requests tolerate a second run:
+
+- **Register test user** accepts `201` (first run) or `409` (account exists) — login does the rest
+- **Invite the second user** accepts `201` or `409` (already a member)
+
+## 6. If something fails
+
+| Failure | Cause |
+|---|---|
+| `register: 400 Email address is invalid` | Supabase rejects the domain. Change `test_email` to a real address such as `yourname+postman@gmail.com` |
+| `register: 429` | Supabase's built-in mailer is throttled. Turn **Confirm email** off in Authentication → Providers → Email |
+| Every authenticated request 401 | The Login request failed, so `token` is empty — fix Login first, then rerun from the top |
+| `404` on `/boards/{{board_id}}` | `board_id` is stale from an older run — rerun the whole collection in order |
+| First request times out | Render free tier was asleep. Open `/api/health` in a browser, then rerun |
