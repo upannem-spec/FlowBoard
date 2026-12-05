@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ErrorAlert } from '../components/Alert.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
+import ThemeToggleButton from '../components/ThemeToggleButton.jsx';
 import useDocumentTitle from '../lib/useDocumentTitle.js';
 
 export default function Login() {
@@ -11,7 +13,6 @@ export default function Login() {
   const location = useLocation();
   const [params] = useSearchParams();
   const [form, setForm] = useState({ email: params.get('email') || '', password: '' });
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -39,6 +40,7 @@ export default function Login() {
 
   return (
     <div className="auth-page">
+      <ThemeToggleButton className="auth-theme-toggle" />
       <form className="auth-card" onSubmit={onSubmit} noValidate>
         <Link to="/" className="auth-logo">
           <span className="brand-mark">FB</span>
@@ -64,28 +66,16 @@ export default function Login() {
           />
         </label>
 
-        <label className="form-field">
+        <label className="form-field" htmlFor="login-password">
           <span className="form-label">Password</span>
-          <div style={{ display: 'flex', gap: 6 }}>
-            <input
-              className="input"
-              type={showPassword ? 'text' : 'password'}
-              name="password"
-              autoComplete="current-password"
-              placeholder="Your password"
-              value={form.password}
-              onChange={(event) => setForm({ ...form, password: event.target.value })}
-              required
-            />
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setShowPassword((value) => !value)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-            >
-              {showPassword ? 'Hide' : 'Show'}
-            </button>
-          </div>
+          <PasswordInput
+            id="login-password"
+            name="password"
+            placeholder="Your password"
+            autoComplete="current-password"
+            value={form.password}
+            onChange={(event) => setForm({ ...form, password: event.target.value })}
+          />
         </label>
 
         <button type="submit" className="btn btn-primary btn-block" disabled={busy}>

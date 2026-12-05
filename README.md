@@ -169,6 +169,8 @@ frontend/src/
 │   └── ThemeContext.jsx      Light / dark theme, persisted in localStorage
 ├── components/
 │   ├── MarketingLayout.jsx   Shared shell for the six public pages
+│   ├── ThemeToggleButton.jsx Light/dark control, used in all three shells
+│   ├── PasswordInput.jsx     Password field with a show/hide eye
 │   ├── Navbar.jsx            Blue app bar: search, Create, avatar menu
 │   ├── Sidebar.jsx           Board list, starred section, active highlight
 │   ├── AppShell.jsx          Navbar + Sidebar + content frame
@@ -543,8 +545,10 @@ trello-clone-capstone/
 │   │   │   ├── MarketingLayout.jsx
 │   │   │   ├── Modal.jsx
 │   │   │   ├── Navbar.jsx
+│   │   │   ├── PasswordInput.jsx
 │   │   │   ├── ProtectedRoute.jsx
 │   │   │   ├── Sidebar.jsx
+│   │   │   ├── ThemeToggleButton.jsx
 │   │   │   └── Toast.jsx
 │   │   ├── context/
 │   │   │   ├── AuthContext.jsx

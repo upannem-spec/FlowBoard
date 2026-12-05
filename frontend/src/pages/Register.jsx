@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ErrorAlert } from '../components/Alert.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
+import ThemeToggleButton from '../components/ThemeToggleButton.jsx';
 import useDocumentTitle from '../lib/useDocumentTitle.js';
 
 export default function Register() {
@@ -69,6 +71,7 @@ export default function Register() {
 
   return (
     <div className="auth-page">
+      <ThemeToggleButton className="auth-theme-toggle" />
       <form className="auth-card" onSubmit={onSubmit} noValidate>
         <Link to="/" className="auth-logo">
           <span className="brand-mark">FB</span>
@@ -108,28 +111,26 @@ export default function Register() {
         </label>
 
         <div className="form-row">
-          <label className="form-field">
+          <label className="form-field" htmlFor="register-password">
             <span className="form-label">Password</span>
-            <input
-              className="input"
-              type="password"
-              autoComplete="new-password"
+            <PasswordInput
+              id="register-password"
+              name="password"
               placeholder="8+ characters"
+              autoComplete="new-password"
               value={form.password}
               onChange={(event) => setForm({ ...form, password: event.target.value })}
-              required
             />
           </label>
-          <label className="form-field">
+          <label className="form-field" htmlFor="register-confirm">
             <span className="form-label">Confirm</span>
-            <input
-              className="input"
-              type="password"
-              autoComplete="new-password"
+            <PasswordInput
+              id="register-confirm"
+              name="confirm"
               placeholder="Repeat password"
+              autoComplete="new-password"
               value={form.confirm}
               onChange={(event) => setForm({ ...form, confirm: event.target.value })}
-              required
             />
           </label>
         </div>

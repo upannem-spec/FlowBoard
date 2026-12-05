@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { useTheme } from '../context/ThemeContext.jsx';
+import ThemeToggleButton from './ThemeToggleButton.jsx';
 import Avatar from './Avatar.jsx';
 
 export default function Navbar({ search, onSearchChange, onCreate, onToggleSidebar }) {
   const { user, logout } = useAuth();
-  const { theme, toggleTheme, isDark } = useTheme();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -69,16 +68,7 @@ export default function Navbar({ search, onSearchChange, onCreate, onToggleSideb
       ) : null}
 
       <div className="topbar-actions">
-        <button
-          type="button"
-          className="theme-toggle"
-          onClick={toggleTheme}
-          aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          title={isDark ? 'Light mode' : 'Dark mode'}
-          data-theme-state={theme}
-        >
-          {isDark ? '\u2600' : '\u263D'}
-        </button>
+        <ThemeToggleButton />
 
         {!user ? (
           <>

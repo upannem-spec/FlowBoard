@@ -1,6 +1,6 @@
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { useTheme } from '../context/ThemeContext.jsx';
+import ThemeToggleButton from './ThemeToggleButton.jsx';
 
 export const NAV = [
   { label: 'Features', to: '/features' },
@@ -17,7 +17,6 @@ export const NAV = [
  */
 export default function MarketingLayout({ children }) {
   const { user } = useAuth();
-  const { toggleTheme, isDark } = useTheme();
   const year = new Date().getFullYear();
 
   return (
@@ -44,16 +43,7 @@ export default function MarketingLayout({ children }) {
         </nav>
 
         <div className="mk-nav-right">
-          <button
-            type="button"
-            className="theme-toggle"
-            onClick={toggleTheme}
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={isDark ? 'Light mode' : 'Dark mode'}
-            style={{ background: '#F1F2F4', color: '#172B4D', border: '1px solid #DCDFE4' }}
-          >
-            <span aria-hidden="true">{isDark ? '\u2600\uFE0E' : '\u263D\uFE0E'}</span>
-          </button>
+          <ThemeToggleButton className="mk-theme-toggle" />
 
           {user ? (
             <Link to="/dashboard" className="mk-cta-nav">

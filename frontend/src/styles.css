@@ -1969,3 +1969,141 @@ code {
   .mk-table { font-size: 13px; }
   .mk-table th, .mk-table td { padding: 10px 12px; }
 }
+
+/* ---------------------- password field with reveal ---------------------- */
+.password-field { position: relative; }
+.password-field .input { padding-right: 40px; }
+.password-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.password-toggle:hover { background: rgba(9, 30, 66, 0.08); color: var(--color-text-primary); }
+[data-theme='dark'] .password-toggle:hover { background: rgba(255, 255, 255, 0.1); }
+.password-toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+
+/* --------------------------- auth page theme --------------------------- */
+.auth-page { position: relative; }
+.auth-theme-toggle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 15px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.auth-theme-toggle:hover { background: var(--color-surface-2); }
+[data-theme='dark'] .auth-page {
+  background: linear-gradient(160deg, #1d2125 0%, #101417 100%);
+}
+
+/* ----------------------- marketing theme support ----------------------- */
+/* The marketing pages use their own --mk-* tokens; without these overrides the
+   toggle changed the app but left these six pages light. */
+.mk-theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #dcdfe4;
+  border-radius: 50%;
+  background: #f1f2f4;
+  color: #172b4d;
+  font-size: 15px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.mk-theme-toggle:hover { background: #e4e6ea; }
+
+[data-theme='dark'] {
+  --mk-blue: #579dff;
+  --mk-blue-hover: #85b8ff;
+  --mk-ink: #e6edf3;
+  --mk-body: #b6c2cf;
+  --mk-line: #3b4149;
+  --mk-bg: #1d2125;
+  --mk-tint: #1c2b41;
+}
+
+[data-theme='dark'] .mk { background: #161a1d; }
+[data-theme='dark'] .mk-nav { background: #1d2125; border-bottom-color: #2c333a; }
+[data-theme='dark'] .mk-logo-mark { background: #579dff; color: #161a1d; }
+[data-theme='dark'] .mk-logo-name { color: #579dff; }
+[data-theme='dark'] .mk-logo-eyebrow { color: #8c9bab; }
+[data-theme='dark'] .mk-link,
+[data-theme='dark'] .mk-login { color: #e6edf3; }
+[data-theme='dark'] .mk-link.is-active { color: #85b8ff; }
+[data-theme='dark'] .mk-cta-nav { background: #579dff; color: #101214; }
+[data-theme='dark'] .mk-cta-nav:hover { background: #85b8ff; }
+[data-theme='dark'] .mk-announce { background: #1c2b41; color: #e6edf3; }
+[data-theme='dark'] .mk-announce a { color: #85b8ff; }
+[data-theme='dark'] .mk-theme-toggle {
+  background: #2c333a;
+  border-color: #3b4149;
+  color: #e6edf3;
+}
+[data-theme='dark'] .mk-theme-toggle:hover { background: #3b4149; }
+[data-theme='dark'] .mk-glow { background: #22272b; }
+[data-theme='dark'] .mk-phone { background: #0b0e10; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); }
+[data-theme='dark'] .mk-phone-screen { background: #1d2125; }
+[data-theme='dark'] .mk-phone-status,
+[data-theme='dark'] .mk-phone-title { color: #e6edf3; }
+[data-theme='dark'] .mk-mini { background: #22272b; border-color: #3b4149; color: #e6edf3; }
+[data-theme='dark'] .mk-mini.is-blue { background: #579dff; border-color: #579dff; color: #101214; }
+[data-theme='dark'] .mk-mini-add { background: #2c333a; color: #8c9bab; }
+[data-theme='dark'] .mk-app { background: #22272b; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5); }
+[data-theme='dark'] .mk-card,
+[data-theme='dark'] .mk-feature-row,
+[data-theme='dark'] .mk-plan,
+[data-theme='dark'] .mk-steps li,
+[data-theme='dark'] .mk-chip-list li { background: #22272b; border-color: #3b4149; }
+[data-theme='dark'] .mk-card-icon { background: #1c2b41; color: #85b8ff; }
+[data-theme='dark'] .mk-plan.is-featured {
+  border-color: #579dff;
+  box-shadow: 0 8px 24px rgba(87, 157, 255, 0.18);
+}
+[data-theme='dark'] .mk-table { background: #22272b; border-color: #3b4149; }
+[data-theme='dark'] .mk-table thead th { background: #1d2125; color: #8c9bab; }
+[data-theme='dark'] .mk-table th,
+[data-theme='dark'] .mk-table td { border-bottom-color: #3b4149; }
+[data-theme='dark'] .mk-table tbody th { color: #e6edf3; }
+[data-theme='dark'] .mk-input {
+  background: #2c333a;
+  border-color: #596773;
+  color: #e6edf3;
+}
+[data-theme='dark'] .mk-input::placeholder { color: #8c9bab; }
+[data-theme='dark'] .mk-submit { background: #579dff; color: #101214; }
+[data-theme='dark'] .mk-submit:hover { background: #85b8ff; }
+[data-theme='dark'] .mk-banner { background: #0c2d5a; }
+[data-theme='dark'] .mk-banner .mk-submit { background: #579dff; color: #101214; }
+[data-theme='dark'] .mk-foot { border-top-color: #2c333a; color: #8c9bab; }
+[data-theme='dark'] .mk-foot a { color: #8c9bab; }
+[data-theme='dark'] .mk-code { background: #0b0e10; border: 1px solid #2c333a; }
+[data-theme='dark'] .mk-page-head { background: #1c2b41; }
+[data-theme='dark'] .mk-section-tint { background: #1d2125; }
+[data-theme='dark'] .mk-kicker { color: #85b8ff; }
+[data-theme='dark'] .mk-steps li::before { background: #1c2b41; color: #85b8ff; }
