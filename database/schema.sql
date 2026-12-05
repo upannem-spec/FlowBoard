@@ -432,6 +432,75 @@ create policy "comments_delete_own_or_manager"
     or public.can_manage_board(public.board_of_card(card_id))
   );
 
+
+-- =====================================================================
+-- 9b. RLS hardening (mirrors supabase/migrations/20261205130000_rls_hardening.sql)
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 1. board_members: the owner row is untouchable through the API
+-- ---------------------------------------------------------------------
+
+-- Nobody may insert an 'owner' row directly. The owner row is created by
+-- the boards_add_owner trigger, which is SECURITY DEFINER and therefore
+-- not subject to RLS.
+drop policy if exists "members_insert_manager" on public.board_members;
+create policy "members_insert_manager"
+  on public.board_members for insert
+  to authenticated
+  with check (
+    public.can_manage_board(board_id)
+    and role <> 'owner'
+  );
+
+-- Nobody may update the owner row, and nobody may set role = 'owner'.
+-- can_manage_board() is STABLE and reads the pre-update snapshot, so the
+-- WITH CHECK is what stops an admin from writing 'owner' into their own row.
+drop policy if exists "members_update_manager" on public.board_members;
+create policy "members_update_manager"
+  on public.board_members for update
+  to authenticated
+  using (
+    public.can_manage_board(board_id)
+    and role <> 'owner'
+  )
+  with check (
+    public.can_manage_board(board_id)
+    and role <> 'owner'
+  );
+
+-- ---------------------------------------------------------------------
+-- 2. boards.owner_id is immutable after creation
+-- ---------------------------------------------------------------------
+create or replace function public.guard_board_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.owner_id is distinct from old.owner_id then
+    raise exception 'owner_id cannot be changed on an existing board'
+      using errcode = '42501',
+            hint = 'Ownership transfer is not supported. Create a new board instead.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists boards_guard_owner on public.boards;
+create trigger boards_guard_owner
+  before update on public.boards
+  for each row execute function public.guard_board_owner();
+
+-- ---------------------------------------------------------------------
+-- 3. profiles: users may edit their own details, but not their email
+--    (the email is the identity key used by the invite flow)
+-- ---------------------------------------------------------------------
+revoke update on public.profiles from authenticated;
+grant update (full_name, job_title, avatar_url) on public.profiles to authenticated;
+
+
 -- =====================================================================
 -- 10. Grants (Supabase defaults, restated for clarity)
 -- =====================================================================
