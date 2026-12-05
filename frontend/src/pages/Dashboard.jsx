@@ -8,6 +8,7 @@ import Modal from '../components/Modal.jsx';
 import { ErrorAlert } from '../components/Alert.jsx';
 import Avatar from '../components/Avatar.jsx';
 import { BOARD_COLORS, boardColor, relativeTime } from '../lib/format.js';
+import useDocumentTitle from '../lib/useDocumentTitle.js';
 
 const STAR_KEY = 'flowboard.starred';
 
@@ -21,6 +22,7 @@ function readStars() {
 }
 
 export default function Dashboard() {
+  useDocumentTitle('Your boards');
   const { user } = useAuth();
   const toast = useToast();
 

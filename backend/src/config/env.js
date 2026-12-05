@@ -31,11 +31,18 @@ const corsOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
   .map((origin) => origin.trim().replace(/\/+$/, '').toLowerCase())
   .filter(Boolean);
 
+if (corsOrigins.includes('*')) {
+  console.warn(
+    '[config] CORS_ORIGIN contains "*", which is ignored. List each origin explicitly ' +
+      '(for example https://your-app.vercel.app).'
+  );
+}
+
 export const env = {
   nodeEnv,
   port,
   supabaseUrl: process.env.SUPABASE_URL,
   supabaseAnonKey: process.env.SUPABASE_ANON_KEY,
-  corsOrigins,
+  corsOrigins: corsOrigins.filter((origin) => origin !== '*'),
   isProduction: nodeEnv === 'production',
 };

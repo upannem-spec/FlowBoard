@@ -33,3 +33,7 @@ newman/
 
 # Supabase CLI local state (machine specific)
 supabase/.temp/
+
+# Vercel CLI local state
+.vercel/
+

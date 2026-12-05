@@ -499,6 +499,7 @@ trello-clone-capstone/
 │   │   ├── utils/
 │   │   │   ├── ApiError.js
 │   │   │   ├── asyncHandler.js
+│   │   │   ├── dbError.js
 │   │   │   └── positions.js
 │   │   ├── validators/
 │   │   │   └── schemas.js
@@ -525,14 +526,23 @@ trello-clone-capstone/
 │   │   │   ├── Alert.jsx
 │   │   │   ├── AppShell.jsx
 │   │   │   ├── Avatar.jsx
+│   │   │   ├── Card.jsx
+│   │   │   ├── CardDrawer.jsx
+│   │   │   ├── ErrorBoundary.jsx
+│   │   │   ├── ListColumn.jsx
 │   │   │   ├── Modal.jsx
+│   │   │   ├── Navbar.jsx
 │   │   │   ├── ProtectedRoute.jsx
+│   │   │   ├── Sidebar.jsx
 │   │   │   └── Toast.jsx
 │   │   ├── context/
-│   │   │   └── AuthContext.jsx
+│   │   │   ├── AuthContext.jsx
+│   │   │   └── ThemeContext.jsx
 │   │   ├── lib/
 │   │   │   ├── api.js
-│   │   │   └── format.js
+│   │   │   ├── boardOrder.js
+│   │   │   ├── format.js
+│   │   │   └── useDocumentTitle.js
 │   │   ├── pages/
 │   │   │   ├── Board.jsx
 │   │   │   ├── Dashboard.jsx
@@ -544,6 +554,8 @@ trello-clone-capstone/
 │   │   ├── App.jsx
 │   │   ├── main.jsx
 │   │   └── styles.css
+│   ├── tests/
+│   │   └── boardOrder.test.js
 │   ├── .env.example
 │   ├── index.html
 │   ├── package-lock.json
@@ -671,28 +683,28 @@ npx newman run ../postman/FlowBoard-API.postman_collection.json \
 
 ## 16. Application Screenshots
 
-Screenshots live in [`docs/screenshots/`](docs/screenshots). Add the PNG files, then replace the
-placeholders below.
+All screenshots live in [`docs/screenshots/`](docs/screenshots) and are captured from the **deployed
+site**, not from localhost.
 
-**Screenshot** — Landing page
+| # | File | What must be visible |
+|---|---|---|
+| 1 | [`01-landing.png`](docs/screenshots/01-landing.png) | Marketing page: nav with the blue *Get FlowBoard for free* button, announcement bar, hero headline, the email field and both CTAs, the feature cards below |
+| 2 | [`02-register.png`](docs/screenshots/02-register.png) | Registration form with all four fields — full name, email, password, confirm password — and the strength meter |
+| 3 | [`03-dashboard.png`](docs/screenshots/03-dashboard.png) | "Your Boards" heading, board cards in a grid, navbar showing the user avatar and Create button, sidebar with Dashboard + board list |
+| 4 | [`04-board-light.png`](docs/screenshots/04-board-light.png) | A board with three lists (To Do, In Progress, Done), cards inside them, sidebar visible, light theme |
+| 5 | [`05-board-dark.png`](docs/screenshots/05-board-dark.png) | The same board after clicking the moon icon — dark theme throughout |
+| 6 | [`06-card-drawer.png`](docs/screenshots/06-card-drawer.png) | The card drawer open from the right: description, checklist with progress bar, comments, and the side panel with labels / due date / priority |
+| 7 | [`07-github-readme.png`](docs/screenshots/07-github-readme.png) | The GitHub repository page with the rendered README below the file list — this is the screenshot the submission form asks for |
 
-**Screenshot** — Registration page
+<!-- Uncomment once the images are committed:
 
-**Screenshot** — Login page
+![Landing](docs/screenshots/01-landing.png)
+![Dashboard](docs/screenshots/03-dashboard.png)
+![Board](docs/screenshots/04-board-light.png)
+![Dark mode](docs/screenshots/05-board-dark.png)
+![Card detail](docs/screenshots/06-card-drawer.png)
 
-**Screenshot** — Boards dashboard
-
-**Screenshot** — Kanban board with labels and cards
-
-**Screenshot** — Card drawer with checklist and comments
-
-**Screenshot** — Members dialog showing roles
-
-**Screenshot** — Mobile view at 375 px
-
-**Screenshot** — Supabase Table Editor showing rows
-
-**Screenshot** — Postman collection run
+-->
 
 ## 17. Deployment Details
 

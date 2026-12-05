@@ -20,7 +20,9 @@ app.use(
       // Allow server-to-server / Postman / curl requests (no Origin header).
       if (!origin) return callback(null, true);
       const normalized = String(origin).trim().replace(/\/+$/, '').toLowerCase();
-      if (env.corsOrigins.includes('*') || env.corsOrigins.includes(normalized)) {
+      // Explicit allow-list only: a wildcard would let any site call the API
+      // with the user's token attached.
+      if (env.corsOrigins.includes(normalized)) {
         return callback(null, true);
       }
       // A rejected origin is a client error, not a server fault.

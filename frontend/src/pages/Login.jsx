@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ErrorAlert } from '../components/Alert.jsx';
+import useDocumentTitle from '../lib/useDocumentTitle.js';
 
 export default function Login() {
+  useDocumentTitle('Log in');
   const { login, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

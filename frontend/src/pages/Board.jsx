@@ -12,6 +12,7 @@ import Modal from '../components/Modal.jsx';
 import { ErrorAlert } from '../components/Alert.jsx';
 import { LABEL_COLORS, PRIORITIES, boardColor } from '../lib/format.js';
 import { checklistProgress, groupByList, moveCardInList } from '../lib/boardOrder.js';
+import useDocumentTitle from '../lib/useDocumentTitle.js';
 
 const STAR_KEY = 'flowboard.starred';
 const EDIT_ROLES = ['owner', 'admin', 'member'];
@@ -35,6 +36,9 @@ export default function Board() {
   const [addingList, setAddingList] = useState(false);
   const [listTitle, setListTitle] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // Tab title follows the board once it has loaded.
+  useDocumentTitle(data?.board?.title || 'Board');
 
   const load = useCallback(async () => {
     try {

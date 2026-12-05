@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import useDocumentTitle from '../lib/useDocumentTitle.js';
 
 export default function NotFound() {
+  useDocumentTitle('Page not found');
   return (
     <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: 24 }}>
       <div style={{ textAlign: 'center' }}>

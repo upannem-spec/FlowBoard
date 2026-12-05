@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
+import useDocumentTitle from '../lib/useDocumentTitle.js';
 
 const NAV_LINKS = ['Features', 'Solutions', 'Plans', 'Pricing', 'Resources'];
 
@@ -24,6 +25,7 @@ const FEATURES = [
 ];
 
 export default function Landing() {
+  useDocumentTitle('Log in or sign up');
   const { user, booting } = useAuth();
   const { toggleTheme, isDark } = useTheme();
   const navigate = useNavigate();

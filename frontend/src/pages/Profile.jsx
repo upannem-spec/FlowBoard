@@ -5,8 +5,10 @@ import { useToast } from '../components/Toast.jsx';
 import AppShell from '../components/AppShell.jsx';
 import Avatar from '../components/Avatar.jsx';
 import { ErrorAlert } from '../components/Alert.jsx';
+import useDocumentTitle from '../lib/useDocumentTitle.js';
 
 export default function Profile() {
+  useDocumentTitle('Profile');
   const { user, refreshUser } = useAuth();
   const toast = useToast();
   const [form, setForm] = useState({ fullName: user?.fullName || '', jobTitle: user?.jobTitle || '' });

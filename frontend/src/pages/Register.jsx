@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ErrorAlert } from '../components/Alert.jsx';
+import useDocumentTitle from '../lib/useDocumentTitle.js';
 
 export default function Register() {
+  useDocumentTitle('Create your account');
   const { register } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
