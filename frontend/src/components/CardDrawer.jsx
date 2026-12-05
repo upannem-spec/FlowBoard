@@ -70,7 +70,6 @@ export default function CardDrawer({
 
   const move = async (listId) => {
     if (!listId || listId === card.list_id) return;
-    await patch({}, null);
     try {
       await api.moveCard(card.id, { listId, position: 0 });
       await onChanged();

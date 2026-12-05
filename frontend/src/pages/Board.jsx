@@ -42,7 +42,14 @@ export default function Board() {
   const load = useCallback(async () => {
     try {
       const payload = await api.getBoard(id);
-      setData(payload);
+      let starred = false;
+      try {
+        const raw = window.localStorage.getItem(STAR_KEY);
+        starred = raw ? JSON.parse(raw).includes(id) : false;
+      } catch {
+        starred = false;
+      }
+      setData({ ...payload, starred });
       setTitle(payload.board?.title || '');
       setError(null);
     } catch (err) {
@@ -260,7 +267,7 @@ export default function Board() {
               aria-label="Star board"
               title="Star board"
             >
-              {'\u2606'}
+              {data.starred ? '\u2605' : '\u2606'}
             </button>
 
             <div style={{ display: 'flex' }}>
