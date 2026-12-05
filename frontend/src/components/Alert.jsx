@@ -30,7 +30,6 @@ export function ErrorAlert({ error, onDismiss }) {
           ))}
         </ul>
       ) : null}
-      {error.status ? <span className="small dim"> ({error.status})</span> : null}
     </Alert>
   );
 }

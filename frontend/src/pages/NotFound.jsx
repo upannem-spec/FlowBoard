@@ -4,7 +4,7 @@ export default function NotFound() {
   return (
     <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: 24 }}>
       <div style={{ textAlign: 'center' }}>
-        <p className="mono dim">404</p>
+        <p className="dim" style={{ fontFamily: 'monospace' }}>404</p>
         <h1 style={{ marginTop: 6 }}>This page does not exist</h1>
         <p className="muted" style={{ marginTop: 6 }}>
           The link may be old, or the board may have been deleted.

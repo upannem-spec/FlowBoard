@@ -20,18 +20,28 @@ export function ToastProvider({ children }) {
   );
 
   const value = useMemo(
-    () => ({ toast: push, success: (m) => push(m, 'success'), error: (m) => push(m, 'error') }),
+    () => ({
+      toast: push,
+      success: (message) => push(message, 'success'),
+      error: (message) => push(message, 'error'),
+    }),
     [push]
   );
 
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="toast-stack" aria-live="polite">
+      <div className="toast-stack" aria-live="polite" aria-atomic="false">
         {items.map((item) => (
-          <div key={item.id} className={'toast' + (item.tone === 'error' ? ' toast-error' : '')}>
+          <div
+            key={item.id}
+            className={
+              'toast' + (item.tone === 'success' ? ' toast-success' : item.tone === 'error' ? ' toast-error' : '')
+            }
+            role="status"
+          >
             <span>{item.message}</span>
-            <button type="button" onClick={() => dismiss(item.id)} aria-label="Dismiss">
+            <button type="button" onClick={() => dismiss(item.id)} aria-label="Dismiss notification">
               &times;
             </button>
           </div>

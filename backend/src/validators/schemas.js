@@ -54,8 +54,10 @@ export const userSearchSchema = z.object({
 
 /* ------------------------------- boards ------------------------------ */
 const background = z.enum([
+  // current palette
+  'blue', 'green', 'orange', 'red', 'purple', 'grey',
+  // earlier pastel names, kept so older boards stay editable
   'sand', 'sage', 'mist', 'clay', 'lilac', 'stone',
-  // legacy names kept so older boards stay editable
   'ocean', 'sunset', 'forest', 'grape', 'slate', 'candy',
 ]);
 

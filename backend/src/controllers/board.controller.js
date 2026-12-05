@@ -18,9 +18,21 @@ export const listBoards = asyncHandler(async (req, res) => {
     (membershipsResult.data ?? []).map((row) => [row.board_id, row.role])
   );
 
+  // Member count per board, for the dashboard card.
+  const boardIds = (boardsResult.data ?? []).map((board) => board.id);
+  const { data: memberRows } = boardIds.length
+    ? await req.db.from('board_members').select('board_id').in('board_id', boardIds)
+    : { data: [] };
+
+  const countByBoard = new Map();
+  (memberRows ?? []).forEach((row) => {
+    countByBoard.set(row.board_id, (countByBoard.get(row.board_id) ?? 0) + 1);
+  });
+
   const boards = (boardsResult.data ?? []).map((board) => ({
     ...board,
     role: roleByBoard.get(board.id) ?? (board.owner_id === req.user.id ? 'owner' : null),
+    memberCount: countByBoard.get(board.id) ?? 1,
   }));
 
   res.json({ count: boards.length, boards });

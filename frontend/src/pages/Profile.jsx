@@ -15,12 +15,13 @@ export default function Profile() {
 
   const save = async (event) => {
     event.preventDefault();
+    if (!form.fullName.trim()) {
+      setError({ message: 'Your name cannot be empty.' });
+      return;
+    }
     setBusy(true);
     try {
-      await api.updateProfile({
-        fullName: form.fullName.trim(),
-        jobTitle: form.jobTitle.trim(),
-      });
+      await api.updateProfile({ fullName: form.fullName.trim(), jobTitle: form.jobTitle.trim() });
       await refreshUser();
       toast.success('Profile updated');
       setError(null);
@@ -32,8 +33,8 @@ export default function Profile() {
   };
 
   return (
-    <AppShell crumbs={<span className="topbar-title">Profile</span>}>
-      <div className="content">
+    <AppShell>
+      <div className="page">
         <div className="page-head">
           <div>
             <h1>Profile</h1>
@@ -41,7 +42,7 @@ export default function Profile() {
           </div>
         </div>
 
-        <div className="profile-head">
+        <div className="profile-card">
           <Avatar name={user?.fullName || user?.email} size={44} />
           <div>
             <strong>{user?.fullName || 'Unnamed user'}</strong>
@@ -52,8 +53,8 @@ export default function Profile() {
         <form className="profile-panel" onSubmit={save}>
           <ErrorAlert error={error} onDismiss={() => setError(null)} />
 
-          <label className="field">
-            <span className="field-label">Full name</span>
+          <label className="form-field">
+            <span className="form-label">Full name</span>
             <input
               className="input"
               type="text"
@@ -64,8 +65,8 @@ export default function Profile() {
             />
           </label>
 
-          <label className="field">
-            <span className="field-label">Job title</span>
+          <label className="form-field">
+            <span className="form-label">Job title</span>
             <input
               className="input"
               type="text"
@@ -82,7 +83,7 @@ export default function Profile() {
 
           <dl className="meta-list">
             <dt>Account ID</dt>
-            <dd className="mono">{user?.id}</dd>
+            <dd className="mono" style={{ fontFamily: 'monospace', fontSize: 12 }}>{user?.id}</dd>
             <dt>Email</dt>
             <dd>{user?.email}</dd>
             <dt>Storage</dt>

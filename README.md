@@ -130,7 +130,8 @@ roles, and a server that authorises every request.
 | Frontend | React | 18.3 | Component UI |
 | Frontend | Vite | 5.4 | Dev server, production build |
 | Frontend | React Router | 6.26 | Routing, protected routes |
-| Frontend | CSS (hand-written design system) | — | Tokens, components, responsive layout |
+| Frontend | CSS custom properties (design system) | — | Tokens in `:root`, components, responsive layout |
+| Frontend | Inter (Google Fonts) | — | UI typeface, system fallback |
 | Frontend | HTML5 Drag and Drop API | native | Card drag between columns (no DnD library) |
 | Backend | Node.js | 20 LTS | Runtime |
 | Backend | Express | 4.19 | REST API, middleware |
@@ -157,18 +158,19 @@ native HTML5 drag and drop.
 frontend/src/
 ├── main.jsx                  React root: Router + AuthProvider + ToastProvider
 ├── App.jsx                   Route table (public + protected)
-├── styles.css                Design tokens, component layer, layout, breakpoints
+├── styles.css                Design tokens (:root), components, layout, breakpoints
 ├── lib/
 │   ├── api.js                The ONLY module that calls fetch()
-│   └── format.js             Dates, relative time, initials, priorities, covers
+│   └── format.js             Board colours, label colours, dates, initials
 ├── context/AuthContext.jsx   Session state, login / register / logout / refresh
 ├── components/
-│   ├── AppShell.jsx          Sidebar + top bar for signed-in pages
-│   ├── Avatar.jsx            Initials avatar
-│   ├── Alert.jsx             Alert + ErrorAlert (field-level validation details)
-│   ├── Modal.jsx             Accessible dialog (Esc to close)
-│   ├── Toast.jsx             ToastProvider + useToast
-│   └── ProtectedRoute.jsx    Redirects unauthenticated visitors to /login
+│   ├── Navbar.jsx            Blue app bar: search, Create, avatar menu
+│   ├── Sidebar.jsx           Board list, starred section, active highlight
+│   ├── AppShell.jsx          Navbar + Sidebar + content frame
+│   ├── ListColumn.jsx        A column: header, cards, add-card form
+│   ├── Card.jsx              Card face: labels, due date, priority, checklist count
+│   ├── CardDrawer.jsx        Right drawer: description, checklist, comments, side panel
+│   ├── Modal.jsx  Alert.jsx  Avatar.jsx  Toast.jsx  ProtectedRoute.jsx
 └── pages/                    Landing, Login, Register, Dashboard, Board, Profile, NotFound
 ```
 

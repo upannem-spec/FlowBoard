@@ -6,34 +6,32 @@ import { useToast } from '../components/Toast.jsx';
 import AppShell from '../components/AppShell.jsx';
 import Modal from '../components/Modal.jsx';
 import { ErrorAlert } from '../components/Alert.jsx';
-import { COVERS, relativeTime } from '../lib/format.js';
+import Avatar from '../components/Avatar.jsx';
+import { BOARD_COLORS, boardColor, relativeTime } from '../lib/format.js';
 
-const COVER_CLASS = {
-  sand: 'cover-sand',
-  sage: 'cover-sage',
-  mist: 'cover-mist',
-  clay: 'cover-clay',
-  lilac: 'cover-lilac',
-  stone: 'cover-stone',
-  // legacy names from earlier boards
-  ocean: 'cover-mist',
-  sunset: 'cover-clay',
-  forest: 'cover-sage',
-  grape: 'cover-lilac',
-  slate: 'cover-stone',
-  candy: 'cover-sand',
-};
+const STAR_KEY = 'flowboard.starred';
+
+function readStars() {
+  try {
+    const raw = window.localStorage.getItem(STAR_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function Dashboard() {
   const { user } = useAuth();
   const toast = useToast();
+
   const [boards, setBoards] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState('');
+  const [stars, setStars] = useState(readStars);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ title: '', description: '', background: 'sage' });
+  const [form, setForm] = useState({ title: '', description: '', background: 'blue' });
 
   const load = async () => {
     try {
@@ -50,6 +48,18 @@ export default function Dashboard() {
   useEffect(() => {
     load();
   }, []);
+
+  const toggleStar = (event, id) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const next = stars.includes(id) ? stars.filter((item) => item !== id) : [...stars, id];
+    setStars(next);
+    try {
+      window.localStorage.setItem(STAR_KEY, JSON.stringify(next));
+    } catch {
+      /* storage may be unavailable; the star is cosmetic */
+    }
+  };
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -75,7 +85,7 @@ export default function Dashboard() {
         background: form.background,
       });
       setCreating(false);
-      setForm({ title: '', description: '', background: 'sage' });
+      setForm({ title: '', description: '', background: 'blue' });
       toast.success('Board created');
       await load();
     } catch (err) {
@@ -85,110 +95,119 @@ export default function Dashboard() {
     }
   };
 
+  const withStars = filtered.map((board) => ({ ...board, starred: stars.includes(board.id) }));
+
   return (
     <AppShell
-      boards={boards}
+      boards={boards.map((board) => ({ ...board, starred: stars.includes(board.id) }))}
       onNewBoard={() => setCreating(true)}
-      crumbs={<span className="topbar-title">Boards</span>}
+      search={search}
+      onSearchChange={setSearch}
     >
-      <div className="content">
+      <div className="page">
         <div className="page-head">
           <div>
-            <h1>Boards</h1>
+            <h1>Your Boards</h1>
             <p>
               Signed in as <strong>{user?.fullName || user?.email}</strong>
             </p>
           </div>
           <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-            New board
+            Create board
           </button>
         </div>
 
         <ErrorAlert error={error} onDismiss={() => setError(null)} />
 
-        <div className="toolbar">
-          <div className="search">
-            <span className="search-icon" aria-hidden="true">
-              &#9906;
-            </span>
-            <input
-              className="input"
-              type="search"
-              placeholder="Search boards"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              aria-label="Search boards"
-            />
-          </div>
-          <span className="small dim">
-            {filtered.length} of {boards.length}
-          </span>
-        </div>
-
         {loading ? (
           <div className="board-grid">
-            {[0, 1, 2].map((index) => (
-              <div className="skeleton" key={index} style={{ height: 132 }} />
+            {[0, 1, 2, 3].map((index) => (
+              <div className="skeleton" key={index} style={{ height: 180 }} />
             ))}
           </div>
         ) : (
           <div className="board-grid">
-            {filtered.map((board) => (
-              <Link key={board.id} to={'/boards/' + board.id} className="board-card">
-                <div className={'board-cover ' + (COVER_CLASS[board.background] || 'cover-stone')} />
-                <div className="board-card-body">
-                  <span className="board-card-title">{board.title}</span>
-                  <span className="board-card-desc">{board.description || 'No description'}</span>
-                  <span className="board-card-meta">
-                    <span className={'badge badge-' + (board.role || 'viewer')}>
-                      <span className="badge-dot" />
-                      {board.role || 'member'}
-                    </span>
-                    <span>{relativeTime(board.updated_at)}</span>
-                  </span>
-                </div>
-              </Link>
-            ))}
+            {withStars.map((board) => {
+              const color = boardColor(board.background);
+              return (
+                <Link
+                  key={board.id}
+                  to={'/boards/' + board.id}
+                  className="board-card"
+                  style={{ background: color.base }}
+                >
+                  <button
+                    type="button"
+                    className={'board-card-star' + (board.starred ? ' is-starred' : '')}
+                    onClick={(event) => toggleStar(event, board.id)}
+                    aria-label={board.starred ? 'Unstar board' : 'Star board'}
+                    title={board.starred ? 'Unstar' : 'Star'}
+                  >
+                    {board.starred ? '\u2605' : '\u2606'}
+                  </button>
 
-            {filtered.length === 0 ? (
-              <button type="button" className="new-board-tile" onClick={() => setCreating(true)}>
-                <span style={{ fontSize: 18 }}>+</span>
-                <span>{boards.length === 0 ? 'Create your first board' : 'No matches — clear search'}</span>
-              </button>
-            ) : (
-              <button type="button" className="new-board-tile" onClick={() => setCreating(true)}>
-                <span style={{ fontSize: 18 }}>+</span>
-                <span>New board</span>
-              </button>
-            )}
+                  <span className="board-card-name">{board.title}</span>
+
+                  <span className="board-card-meta">
+                    <span>{relativeTime(board.updated_at)}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      {board.memberCount ? (
+                        <>
+                          <Avatar name={user?.fullName || 'You'} size={18} />
+                          <span>{board.memberCount}</span>
+                        </>
+                      ) : (
+                        <span className="badge-due" style={{ background: 'rgba(0,0,0,0.18)', color: '#fff' }}>
+                          {board.role || 'member'}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                </Link>
+              );
+            })}
+
+            {withStars.length === 0 ? (
+              <div className="empty" style={{ gridColumn: '1 / -1' }}>
+                <h3>{boards.length === 0 ? 'No boards yet' : 'No boards match that search'}</h3>
+                <p>
+                  {boards.length === 0
+                    ? 'Create your first board. It arrives with To Do, In Progress and Done already in place.'
+                    : 'Try a shorter search term.'}
+                </p>
+                <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+                  Create board
+                </button>
+              </div>
+            ) : null}
+
+            <button type="button" className="create-tile" onClick={() => setCreating(true)}>
+              <span className="plus" aria-hidden="true">+</span>
+              <span>Create new board</span>
+            </button>
           </div>
         )}
       </div>
 
       {creating ? (
         <Modal
-          title="New board"
-          subtitle="Boards start with To Do, In Progress and Done."
+          title="Create board"
+          subtitle="Pick a colour and a name. Columns are created for you."
           onClose={() => setCreating(false)}
           footer={
             <>
-              <button type="button" className="btn btn-ghost" onClick={() => setCreating(false)}>
+              <button type="button" className="btn btn-secondary" onClick={() => setCreating(false)}>
                 Cancel
               </button>
-              <button
-                type="submit"
-                form="board-form"
-                className="btn btn-primary"
-                disabled={busy}
-              >
-                {busy ? 'Creating…' : 'Create board'}
+              <button type="submit" form="board-form" className="btn btn-primary" disabled={busy}>
+                {busy ? 'Creating…' : 'Create'}
               </button>
             </>
           }
         >
           <form id="board-form" onSubmit={create}>
-            <label className="field">
-              <span className="field-label">Title</span>
+            <label className="form-field">
+              <span className="form-label">Board title</span>
               <input
                 className="input"
                 type="text"
@@ -201,11 +220,11 @@ export default function Dashboard() {
               />
             </label>
 
-            <label className="field">
-              <span className="field-label">Description (optional)</span>
+            <label className="form-field">
+              <span className="form-label">Description (optional)</span>
               <textarea
                 className="textarea"
-                rows={3}
+                rows={2}
                 maxLength={2000}
                 placeholder="What is this board for?"
                 value={form.description}
@@ -213,26 +232,18 @@ export default function Dashboard() {
               />
             </label>
 
-            <div className="field">
-              <span className="field-label">Cover</span>
-              <div style={{ display: 'flex', gap: 8 }}>
-                {COVERS.map((name) => (
+            <div className="form-field">
+              <span className="form-label">Background</span>
+              <div className="swatch-row">
+                {Object.entries(BOARD_COLORS).map(([key, value]) => (
                   <button
-                    key={name}
+                    key={key}
                     type="button"
-                    aria-label={name}
-                    onClick={() => setForm({ ...form, background: name })}
-                    className={'board-cover ' + COVER_CLASS[name]}
-                    style={{
-                      width: 34,
-                      height: 26,
-                      borderRadius: 6,
-                      border:
-                        form.background === name
-                          ? '2px solid var(--text)'
-                          : '1px solid var(--border)',
-                      cursor: 'pointer',
-                    }}
+                    className={'swatch' + (form.background === key ? ' selected' : '')}
+                    style={{ background: value.base }}
+                    onClick={() => setForm({ ...form, background: key })}
+                    aria-label={value.name}
+                    title={value.name}
                   />
                 ))}
               </div>

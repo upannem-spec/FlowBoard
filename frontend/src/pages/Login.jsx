@@ -11,9 +11,6 @@ export default function Login() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const onChange = (event) =>
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
-
   const onSubmit = async (event) => {
     event.preventDefault();
     setError(null);
@@ -36,65 +33,53 @@ export default function Login() {
 
   return (
     <div className="auth-page">
-      <aside className="auth-aside">
-        <Link to="/" className="workspace">
-          <span className="workspace-mark">FB</span>
-          <span className="workspace-name">FlowBoard</span>
+      <form className="auth-card" onSubmit={onSubmit} noValidate>
+        <Link to="/" className="auth-logo">
+          <span className="brand-mark">FB</span>
+          <span>FlowBoard</span>
         </Link>
-        <div>
-          <h2>Every task, every stage, one board.</h2>
-          <ul>
-            <li>Role-based access enforced in the API and the database</li>
-            <li>Cards, priorities, due dates and comments</li>
-            <li>Your data stored in Supabase PostgreSQL</li>
-          </ul>
-        </div>
-      </aside>
 
-      <main className="auth-main">
-        <form className="auth-card" onSubmit={onSubmit} noValidate>
-          <h1>Sign in</h1>
-          <p>Welcome back. Enter your details to open your boards.</p>
+        <h1>Log in to your account</h1>
+        <p className="sub">Welcome back. Your boards are waiting.</p>
 
-          <ErrorAlert error={error} onDismiss={() => setError(null)} />
+        <ErrorAlert error={error} onDismiss={() => setError(null)} />
 
-          <label className="field">
-            <span className="field-label">Email</span>
-            <input
-              className="input"
-              type="email"
-              name="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={form.email}
-              onChange={onChange}
-              required
-            />
-          </label>
+        <label className="form-field">
+          <span className="form-label">Email</span>
+          <input
+            className="input"
+            type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={form.email}
+            onChange={(event) => setForm({ ...form, email: event.target.value })}
+            required
+          />
+        </label>
 
-          <label className="field">
-            <span className="field-label">Password</span>
-            <input
-              className="input"
-              type="password"
-              name="password"
-              autoComplete="current-password"
-              placeholder="Your password"
-              value={form.password}
-              onChange={onChange}
-              required
-            />
-          </label>
+        <label className="form-field">
+          <span className="form-label">Password</span>
+          <input
+            className="input"
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            placeholder="Your password"
+            value={form.password}
+            onChange={(event) => setForm({ ...form, password: event.target.value })}
+            required
+          />
+        </label>
 
-          <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-            {busy ? 'Signing in…' : 'Sign in'}
-          </button>
+        <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+          {busy ? 'Logging in…' : 'Log in'}
+        </button>
 
-          <p className="auth-switch">
-            No account yet? <Link to="/register">Create one</Link>
-          </p>
-        </form>
-      </main>
+        <p className="auth-switch">
+          New to FlowBoard? <Link to="/register">Create an account</Link>
+        </p>
+      </form>
     </div>
   );
 }
