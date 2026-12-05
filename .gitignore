@@ -30,3 +30,6 @@ Thumbs.db
 # Postman local artefacts
 postman/*.local.json
 newman/
+
+# Supabase CLI local state (machine specific)
+supabase/.temp/

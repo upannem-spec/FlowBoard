@@ -1,30 +1,29 @@
 import { useEffect } from 'react';
 
-export default function Modal({ title, subtitle, onClose, children, footer, wide = false }) {
+export default function Modal({ title, subtitle, onClose, children, footer }) {
   useEffect(() => {
-    const onKeyDown = (event) => {
+    const onKey = (event) => {
       if (event.key === 'Escape') onClose();
     };
-    document.addEventListener('keydown', onKeyDown);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = '';
-    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" onMouseDown={onClose}>
+    <div className="overlay" onMouseDown={onClose} role="presentation">
       <div
-        className={`modal ${wide ? 'modal-wide' : ''}`}
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={typeof title === 'string' ? title : 'Dialog'}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="modal-head">
           <div>
             <h2>{title}</h2>
-            {subtitle ? <p className="muted small">{subtitle}</p> : null}
+            {subtitle ? <p>{subtitle}</p> : null}
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close dialog">
+          <button type="button" className="btn-icon" onClick={onClose} aria-label="Close">
             &times;
           </button>
         </div>

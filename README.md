@@ -138,13 +138,17 @@ managed PostgreSQL database and every request is authorised on the server.
 
 ```
 src/
-├── main.jsx                  React root, Router + AuthProvider
+├── main.jsx                  React root: Router + AuthProvider + ToastProvider
 ├── App.jsx                   Route table
-├── styles.css                Design tokens, layout, responsive rules
-├── lib/api.js                The ONLY place that calls fetch()
-├── context/AuthContext.jsx   Session state, login/register/logout
-├── components/               Navbar, Avatar, Modal, ProtectedRoute, ErrorBanner
-└── pages/                    Landing, Login, Register, Dashboard, BoardView, Profile, NotFound
+├── styles.css                Design tokens, components, layout, breakpoints
+├── lib/
+│   ├── api.js                The ONLY place that calls fetch()
+│   └── format.js             Dates, initials, priority + cover constants
+├── context/AuthContext.jsx   Session state, login / register / logout
+├── components/
+│   ├── AppShell.jsx          Sidebar + top bar shell for signed-in pages
+│   ├── Avatar.jsx  Alert.jsx  Modal.jsx  Toast.jsx  ProtectedRoute.jsx
+└── pages/                    Landing, Login, Register, Dashboard, Board, Profile, NotFound
 ```
 
 **Key architectural decisions**
@@ -162,8 +166,14 @@ src/
    `PATCH /api/cards/:id/move` call that sends the destination list and index; the server renumbers
    positions so ordering never drifts.
 5. **Responsive layout.** CSS Grid for the dashboard, a horizontally scrolling flex row for the
-   Kanban board (as in Trello), and breakpoints at 860 px and 620 px. The board columns become
-   `82vw` wide on phones so cards stay readable, and all modals scroll inside the viewport.
+   Kanban board (as in Trello), and breakpoints at 1000 / 860 / 620 px. Below 860 px the sidebar
+   becomes a slide-over drawer; below 620 px columns become `84vw` so cards stay readable.
+6. **A real design system, not ad-hoc styling.** Colour, spacing, radius and shadow tokens are
+   declared once in `:root`; buttons, inputs, badges, cards, the modal, the drawer, toasts and
+   skeletons are each defined once and reused. Light surface, one accent, no gradients.
+7. **Defensive rendering.** Every list the UI maps over is defaulted (`data.lists ?? []`), the
+   edit permission falls back to the board role if the API omits `permissions`, and an empty board
+   shows an explicit "add your first column" state instead of a blank canvas.
 
 ## 8. Backend Architecture and Technologies
 
@@ -420,20 +430,27 @@ trello-clone-capstone/
 │   ├── README.md
 │   ├── schema.sql
 │   └── seed.sql
+├── docs/
+│   ├── screenshots/
+│   │   └── README.md
+│   ├── API.md
+│   └── POSTMAN_TESTING.md
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
+│   │   │   ├── Alert.jsx
+│   │   │   ├── AppShell.jsx
 │   │   │   ├── Avatar.jsx
-│   │   │   ├── ErrorBanner.jsx
 │   │   │   ├── Modal.jsx
-│   │   │   ├── Navbar.jsx
-│   │   │   └── ProtectedRoute.jsx
+│   │   │   ├── ProtectedRoute.jsx
+│   │   │   └── Toast.jsx
 │   │   ├── context/
 │   │   │   └── AuthContext.jsx
 │   │   ├── lib/
-│   │   │   └── api.js
+│   │   │   ├── api.js
+│   │   │   └── format.js
 │   │   ├── pages/
-│   │   │   ├── BoardView.jsx
+│   │   │   ├── Board.jsx
 │   │   │   ├── Dashboard.jsx
 │   │   │   ├── Landing.jsx
 │   │   │   ├── Login.jsx
@@ -447,9 +464,18 @@ trello-clone-capstone/
 │   ├── index.html
 │   ├── package-lock.json
 │   ├── package.json
+│   ├── vercel.json
 │   └── vite.config.js
+├── postman/
+│   ├── FlowBoard-API.postman_collection.json
+│   └── FlowBoard-Local.postman_environment.json
 ├── .editorconfig
-└── .gitignore
+├── .gitignore
+├── LICENSE
+├── README.md
+├── START-HERE.md
+├── package-lock.json
+└── package.json
 ```
 
 **Where each requirement lives**

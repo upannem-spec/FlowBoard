@@ -1,4 +1,4 @@
-import { authClient } from '../config/supabase.js';
+import { authClient, supabaseForUser } from '../config/supabase.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -74,7 +74,10 @@ export const login = asyncHandler(async (req, res) => {
   const { data, error } = await authClient.auth.signInWithPassword({ email, password });
   if (error) throw mapAuthError(error);
 
-  const { data: profile } = await authClient
+  // Query as the signed-in user: profiles is protected by RLS, so the
+  // anonymous client would silently return no row.
+  const userDb = supabaseForUser(data.session.access_token);
+  const { data: profile } = await userDb
     .from('profiles')
     .select('id, email, full_name, job_title, avatar_url')
     .eq('id', data.user.id)

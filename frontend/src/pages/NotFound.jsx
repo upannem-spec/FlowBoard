@@ -2,12 +2,19 @@ import { Link } from 'react-router-dom';
 
 export default function NotFound() {
   return (
-    <main className="page narrow center">
-      <h1>404</h1>
-      <p className="muted">That page does not exist.</p>
-      <Link to="/dashboard" className="btn btn-primary">
-        Back to my boards
-      </Link>
-    </main>
+    <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: 24 }}>
+      <div style={{ textAlign: 'center' }}>
+        <p className="mono dim">404</p>
+        <h1 style={{ marginTop: 6 }}>This page does not exist</h1>
+        <p className="muted" style={{ marginTop: 6 }}>
+          The link may be old, or the board may have been deleted.
+        </p>
+        <div style={{ marginTop: 18 }}>
+          <Link to="/dashboard" className="btn btn-primary">
+            Back to boards
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }

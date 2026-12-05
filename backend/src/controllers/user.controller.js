@@ -39,10 +39,17 @@ export const updateMyProfile = asyncHandler(async (req, res) => {
 export const searchUsers = asyncHandler(async (req, res) => {
   const { search } = req.validated.query;
 
+  // Strip characters that carry meaning in a PostgREST filter expression
+  // (, . ( ) : *) so a search term cannot inject extra conditions.
+  const term = search.replace(/[,.():*%\\]/g, ' ').trim();
+  if (term.length < 2) {
+    return res.json({ users: [] });
+  }
+
   const { data, error } = await req.db
     .from('profiles')
     .select('id, email, full_name, avatar_url')
-    .or(`email.ilike.%${search}%,full_name.ilike.%${search}%`)
+    .or(`email.ilike.%${term}%,full_name.ilike.%${term}%`)
     .limit(10);
 
   if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);

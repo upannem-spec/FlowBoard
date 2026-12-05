@@ -2,26 +2,36 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../components/Toast.jsx';
+import AppShell from '../components/AppShell.jsx';
 import Modal from '../components/Modal.jsx';
-import ErrorBanner from '../components/ErrorBanner.jsx';
+import { ErrorAlert } from '../components/Alert.jsx';
+import { COVERS, relativeTime } from '../lib/format.js';
 
-const BACKGROUNDS = ['ocean', 'sunset', 'forest', 'grape', 'slate', 'candy'];
+const COVER_CLASS = {
+  sand: 'cover-sand',
+  sage: 'cover-sage',
+  mist: 'cover-mist',
+  clay: 'cover-clay',
+  lilac: 'cover-lilac',
+  stone: 'cover-stone',
+};
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const toast = useToast();
   const [boards, setBoards] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState('');
-  const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState({ title: '', description: '', background: 'ocean' });
   const [creating, setCreating] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({ title: '', description: '', background: 'sage' });
 
   const load = async () => {
-    setLoading(true);
     try {
       const payload = await api.listBoards();
-      setBoards(payload.boards);
+      setBoards(Array.isArray(payload.boards) ? payload.boards : []);
       setError(null);
     } catch (err) {
       setError(err);
@@ -44,137 +54,150 @@ export default function Dashboard() {
     );
   }, [boards, search]);
 
-  const onCreate = async (event) => {
+  const create = async (event) => {
     event.preventDefault();
     if (!form.title.trim()) {
-      setError({ message: 'Give your board a title.' });
+      setError({ message: 'Give the board a title.' });
       return;
     }
-    setCreating(true);
+    setBusy(true);
     try {
       await api.createBoard({
         title: form.title.trim(),
         description: form.description.trim(),
         background: form.background,
       });
-      setShowCreate(false);
-      setForm({ title: '', description: '', background: 'ocean' });
+      setCreating(false);
+      setForm({ title: '', description: '', background: 'sage' });
+      toast.success('Board created');
       await load();
     } catch (err) {
       setError(err);
     } finally {
-      setCreating(false);
+      setBusy(false);
     }
   };
 
   return (
-    <main className="page">
-      <div className="page-head">
-        <div>
-          <h1>Your boards</h1>
-          <p className="muted">
-            Signed in as <strong>{user?.fullName || user?.email}</strong>
-          </p>
+    <AppShell
+      boards={boards}
+      onNewBoard={() => setCreating(true)}
+      crumbs={<span className="topbar-title">Boards</span>}
+    >
+      <div className="content">
+        <div className="page-head">
+          <div>
+            <h1>Boards</h1>
+            <p>
+              Signed in as <strong>{user?.fullName || user?.email}</strong>
+            </p>
+          </div>
+          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+            New board
+          </button>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => setShowCreate(true)}>
-          + New board
-        </button>
+
+        <ErrorAlert error={error} onDismiss={() => setError(null)} />
+
+        <div className="toolbar">
+          <div className="search">
+            <span className="search-icon" aria-hidden="true">
+              &#9906;
+            </span>
+            <input
+              className="input"
+              type="search"
+              placeholder="Search boards"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              aria-label="Search boards"
+            />
+          </div>
+          <span className="small dim">
+            {filtered.length} of {boards.length}
+          </span>
+        </div>
+
+        {loading ? (
+          <div className="board-grid">
+            {[0, 1, 2].map((index) => (
+              <div className="skeleton" key={index} style={{ height: 132 }} />
+            ))}
+          </div>
+        ) : (
+          <div className="board-grid">
+            {filtered.map((board) => (
+              <Link key={board.id} to={'/boards/' + board.id} className="board-card">
+                <div className={'board-cover ' + (COVER_CLASS[board.background] || 'cover-stone')} />
+                <div className="board-card-body">
+                  <span className="board-card-title">{board.title}</span>
+                  <span className="board-card-desc">{board.description || 'No description'}</span>
+                  <span className="board-card-meta">
+                    <span className={'badge badge-' + (board.role || 'viewer')}>
+                      <span className="badge-dot" />
+                      {board.role || 'member'}
+                    </span>
+                    <span>{relativeTime(board.updated_at)}</span>
+                  </span>
+                </div>
+              </Link>
+            ))}
+
+            {filtered.length === 0 ? (
+              <button type="button" className="new-board-tile" onClick={() => setCreating(true)}>
+                <span style={{ fontSize: 18 }}>+</span>
+                <span>{boards.length === 0 ? 'Create your first board' : 'No matches — clear search'}</span>
+              </button>
+            ) : (
+              <button type="button" className="new-board-tile" onClick={() => setCreating(true)}>
+                <span style={{ fontSize: 18 }}>+</span>
+                <span>New board</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      <ErrorBanner error={error} onDismiss={() => setError(null)} />
-
-      <div className="toolbar">
-        <input
-          type="search"
-          className="search"
-          placeholder="Search boards by title or description"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-        <span className="muted small">
-          {filtered.length} of {boards.length} board{boards.length === 1 ? '' : 's'}
-        </span>
-      </div>
-
-      {loading ? (
-        <div className="page-loader">
-          <span className="spinner" />
-          <p>Loading boards...</p>
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="empty-state card">
-          <h3>{boards.length === 0 ? 'No boards yet' : 'No boards match your search'}</h3>
-          <p className="muted">
-            {boards.length === 0
-              ? 'Create your first board - it comes with To Do, In Progress and Done columns.'
-              : 'Try a different search term.'}
-          </p>
-          {boards.length === 0 && (
-            <button type="button" className="btn btn-primary" onClick={() => setShowCreate(true)}>
-              Create a board
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="board-grid">
-          {filtered.map((board) => (
-            <Link
-              key={board.id}
-              to={`/boards/${board.id}`}
-              className={`board-tile bg-${board.background || 'ocean'}`}
-            >
-              <div className="board-tile-top">
-                <span className={`badge role-${board.role}`}>{board.role}</span>
-                {board.is_archived ? <span className="badge badge-muted">archived</span> : null}
-              </div>
-              <h3>{board.title}</h3>
-              <p className="board-desc">{board.description || 'No description yet.'}</p>
-              <span className="board-meta">
-                Updated {new Date(board.updated_at).toLocaleDateString('en-IN')}
-              </span>
-            </Link>
-          ))}
-        </div>
-      )}
-
-      {showCreate && (
+      {creating ? (
         <Modal
-          title="Create a board"
-          subtitle="Boards hold your lists and cards."
-          onClose={() => setShowCreate(false)}
+          title="New board"
+          subtitle="Boards start with To Do, In Progress and Done."
+          onClose={() => setCreating(false)}
           footer={
             <>
-              <button type="button" className="btn btn-ghost" onClick={() => setShowCreate(false)}>
+              <button type="button" className="btn btn-ghost" onClick={() => setCreating(false)}>
                 Cancel
               </button>
               <button
                 type="submit"
-                form="create-board-form"
+                form="board-form"
                 className="btn btn-primary"
-                disabled={creating}
+                disabled={busy}
               >
-                {creating ? 'Creating...' : 'Create board'}
+                {busy ? 'Creating…' : 'Create board'}
               </button>
             </>
           }
         >
-          <form id="create-board-form" onSubmit={onCreate} className="form-stack">
+          <form id="board-form" onSubmit={create}>
             <label className="field">
-              <span>Board title</span>
+              <span className="field-label">Title</span>
               <input
+                className="input"
                 type="text"
                 maxLength={120}
+                autoFocus
                 placeholder="Capstone Sprint"
                 value={form.title}
                 onChange={(event) => setForm({ ...form, title: event.target.value })}
-                autoFocus
                 required
               />
             </label>
 
             <label className="field">
-              <span>Description (optional)</span>
+              <span className="field-label">Description (optional)</span>
               <textarea
+                className="textarea"
                 rows={3}
                 maxLength={2000}
                 placeholder="What is this board for?"
@@ -184,22 +207,32 @@ export default function Dashboard() {
             </label>
 
             <div className="field">
-              <span>Colour</span>
-              <div className="swatches">
-                {BACKGROUNDS.map((name) => (
+              <span className="field-label">Cover</span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                {COVERS.map((name) => (
                   <button
                     key={name}
                     type="button"
-                    className={`swatch bg-${name} ${form.background === name ? 'active' : ''}`}
-                    onClick={() => setForm({ ...form, background: name })}
                     aria-label={name}
+                    onClick={() => setForm({ ...form, background: name })}
+                    className={'board-cover ' + COVER_CLASS[name]}
+                    style={{
+                      width: 34,
+                      height: 26,
+                      borderRadius: 6,
+                      border:
+                        form.background === name
+                          ? '2px solid var(--text)'
+                          : '1px solid var(--border)',
+                      cursor: 'pointer',
+                    }}
                   />
                 ))}
               </div>
             </div>
           </form>
         </Modal>
-      )}
-    </main>
+      ) : null}
+    </AppShell>
   );
 }

@@ -7,9 +7,8 @@ export default function ProtectedRoute({ children }) {
 
   if (booting) {
     return (
-      <div className="page-loader">
-        <span className="spinner" />
-        <p>Restoring your session...</p>
+      <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
+        <div className="skeleton" style={{ width: 180, height: 12 }} />
       </div>
     );
   }

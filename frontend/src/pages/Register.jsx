@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import ErrorBanner from '../components/ErrorBanner.jsx';
+import { ErrorAlert } from '../components/Alert.jsx';
 
 export default function Register() {
   const { register } = useAuth();
@@ -9,7 +9,7 @@ export default function Register() {
   const [form, setForm] = useState({ fullName: '', email: '', password: '', confirm: '' });
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const onChange = (event) =>
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -20,23 +20,27 @@ export default function Register() {
     setNotice('');
 
     if (form.fullName.trim().length < 2) {
-      setError({ message: 'Please enter your full name.' });
+      setError({ message: 'Enter your full name.' });
+      return;
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) {
+      setError({ message: 'Enter a valid email address.' });
       return;
     }
     if (form.password.length < 8) {
-      setError({ message: 'Password must be at least 8 characters long.' });
+      setError({ message: 'Password must be at least 8 characters.' });
       return;
     }
     if (!/[A-Za-z]/.test(form.password) || !/[0-9]/.test(form.password)) {
-      setError({ message: 'Password must contain at least one letter and one number.' });
+      setError({ message: 'Password needs at least one letter and one number.' });
       return;
     }
     if (form.password !== form.confirm) {
-      setError({ message: 'The two passwords do not match.' });
+      setError({ message: 'The passwords do not match.' });
       return;
     }
 
-    setSubmitting(true);
+    setBusy(true);
     try {
       const payload = await register(form.fullName.trim(), form.email.trim(), form.password);
       if (payload.needsEmailConfirmation) {
@@ -47,83 +51,104 @@ export default function Register() {
     } catch (err) {
       setError(err);
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   };
 
   return (
-    <main className="auth-page">
-      <form className="card auth-card" onSubmit={onSubmit} noValidate>
-        <h1>Create your account</h1>
-        <p className="muted">Free, and your boards are saved in Supabase.</p>
-
-        <ErrorBanner error={error} onDismiss={() => setError(null)} />
-        {notice ? <div className="alert alert-success">{notice}</div> : null}
-
-        <label className="field">
-          <span>Full name</span>
-          <input
-            type="text"
-            name="fullName"
-            autoComplete="name"
-            placeholder="Uday Pannem"
-            value={form.fullName}
-            onChange={onChange}
-            required
-          />
-        </label>
-
-        <label className="field">
-          <span>E-mail</span>
-          <input
-            type="email"
-            name="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            value={form.email}
-            onChange={onChange}
-            required
-          />
-        </label>
-
-        <div className="field-row">
-          <label className="field">
-            <span>Password</span>
-            <input
-              type="password"
-              name="password"
-              autoComplete="new-password"
-              placeholder="Min. 8 characters"
-              value={form.password}
-              onChange={onChange}
-              required
-            />
-          </label>
-
-          <label className="field">
-            <span>Confirm password</span>
-            <input
-              type="password"
-              name="confirm"
-              autoComplete="new-password"
-              placeholder="Repeat password"
-              value={form.confirm}
-              onChange={onChange}
-              required
-            />
-          </label>
+    <div className="auth-page">
+      <aside className="auth-aside">
+        <Link to="/" className="workspace">
+          <span className="workspace-mark">FB</span>
+          <span className="workspace-name">FlowBoard</span>
+        </Link>
+        <div>
+          <h2>Start with one board. Grow from there.</h2>
+          <ul>
+            <li>Three columns ready the moment your board exists</li>
+            <li>Invite teammates and choose their role</li>
+            <li>Free, no card required</li>
+          </ul>
         </div>
+      </aside>
 
-        <p className="hint">Use at least 8 characters with one letter and one number.</p>
+      <main className="auth-main">
+        <form className="auth-card" onSubmit={onSubmit} noValidate>
+          <h1>Create your account</h1>
+          <p>One minute, then you have a board.</p>
 
-        <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-          {submitting ? 'Creating account...' : 'Create account'}
-        </button>
+          <ErrorAlert error={error} onDismiss={() => setError(null)} />
+          {notice ? <div className="alert alert-success">{notice}</div> : null}
 
-        <p className="auth-switch">
-          Already registered? <Link to="/login">Sign in</Link>
-        </p>
-      </form>
-    </main>
+          <label className="field">
+            <span className="field-label">Full name</span>
+            <input
+              className="input"
+              type="text"
+              name="fullName"
+              autoComplete="name"
+              placeholder="Uday Pannem"
+              value={form.fullName}
+              onChange={onChange}
+              required
+            />
+          </label>
+
+          <label className="field">
+            <span className="field-label">Email</span>
+            <input
+              className="input"
+              type="email"
+              name="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={form.email}
+              onChange={onChange}
+              required
+            />
+          </label>
+
+          <div className="form-row">
+            <label className="field">
+              <span className="field-label">Password</span>
+              <input
+                className="input"
+                type="password"
+                name="password"
+                autoComplete="new-password"
+                placeholder="8+ characters"
+                value={form.password}
+                onChange={onChange}
+                required
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Confirm</span>
+              <input
+                className="input"
+                type="password"
+                name="confirm"
+                autoComplete="new-password"
+                placeholder="Repeat it"
+                value={form.confirm}
+                onChange={onChange}
+                required
+              />
+            </label>
+          </div>
+          <span className="field-hint" style={{ marginTop: -8, marginBottom: 14, display: 'block' }}>
+            At least 8 characters, one letter and one number.
+          </span>
+
+          <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+            {busy ? 'Creating account…' : 'Create account'}
+          </button>
+
+          <p className="auth-switch">
+            Already registered? <Link to="/login">Sign in</Link>
+          </p>
+        </form>
+      </main>
+    </div>
   );
 }
