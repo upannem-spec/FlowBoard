@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "flowboard-final-0001",
     "name": "FlowBoard API",
-    "description": "Complete FlowBoard API collection: 41 endpoints across 11 folders.\n\nEvery id is captured automatically by the test scripts, so the only thing you must set is the environment. Run the folders top to bottom; the last folder deletes what the run created.\n\nAuth: Supabase issues the JWT. `token` and `refresh_token` are filled by the Login request and every later request sends `Authorization: Bearer {{token}}`.",
+    "description": "Complete FlowBoard API collection: 41 endpoints across 11 folders.\n\nNo environment needed. Every variable \u2014 base_url, token, all ids \u2014 lives on the collection itself and is filled in by the test scripts as the run progresses. Import this one file and press Run.\n\nAuth: Supabase issues the JWT. `token` is filled by the Login request and every later request sends Authorization: Bearer {{token}}.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -19,6 +19,86 @@
     {
       "key": "base_url",
       "value": "https://flowboard-55xk.onrender.com/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "refresh_token",
+      "value": ""
+    },
+    {
+      "key": "board_id",
+      "value": ""
+    },
+    {
+      "key": "list_id",
+      "value": ""
+    },
+    {
+      "key": "second_list_id",
+      "value": ""
+    },
+    {
+      "key": "new_list_id",
+      "value": ""
+    },
+    {
+      "key": "ordered_ids",
+      "value": ""
+    },
+    {
+      "key": "card_id",
+      "value": ""
+    },
+    {
+      "key": "checklist_id",
+      "value": ""
+    },
+    {
+      "key": "checklist_item_id",
+      "value": ""
+    },
+    {
+      "key": "label_id",
+      "value": ""
+    },
+    {
+      "key": "comment_id",
+      "value": ""
+    },
+    {
+      "key": "user_id",
+      "value": ""
+    },
+    {
+      "key": "member_user_id",
+      "value": ""
+    },
+    {
+      "key": "test_email",
+      "value": "testpostman@flowboard.com"
+    },
+    {
+      "key": "test_password",
+      "value": "Test@12345"
+    },
+    {
+      "key": "test_name",
+      "value": "Postman Tester"
+    },
+    {
+      "key": "member_email",
+      "value": "testmember@flowboard.com"
+    },
+    {
+      "key": "member_password",
+      "value": "Test@12345"
+    },
+    {
+      "key": "member_name",
+      "value": "Postman Member"
     }
   ],
   "item": [
@@ -111,8 +191,8 @@
                   "if (pm.response.code === 201) {",
                   "  const j = pm.response.json();",
                   "  pm.test(\"Session returned (confirm-email is off)\", () => pm.expect(j.session).to.be.an(\"object\"));",
-                  "  pm.environment.set(\"token\", j.session.accessToken);",
-                  "  pm.environment.set(\"refresh_token\", j.session.refreshToken);",
+                  "  pm.collectionVariables.set(\"token\", j.session.accessToken);",
+                  "  pm.collectionVariables.set(\"refresh_token\", j.session.refreshToken);",
                   "  console.log(\"PASS - registered and token saved\");",
                   "} else {",
                   "  console.log(\"INFO - user already exists, logging in next\");",
@@ -166,8 +246,8 @@
                   "const j = pm.response.json();",
                   "pm.test(\"Access token returned\", () => pm.expect(j.session.accessToken).to.be.a(\"string\"));",
                   "pm.test(\"Refresh token returned\", () => pm.expect(j.session.refreshToken).to.be.a(\"string\"));",
-                  "pm.environment.set(\"token\", j.session.accessToken);",
-                  "pm.environment.set(\"refresh_token\", j.session.refreshToken);",
+                  "pm.collectionVariables.set(\"token\", j.session.accessToken);",
+                  "pm.collectionVariables.set(\"refresh_token\", j.session.refreshToken);",
                   "console.log(\"PASS - token saved: \" + j.session.accessToken.slice(0, 16) + \"...\");"
                 ]
               }
@@ -200,8 +280,8 @@
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "const u = pm.response.json().user;",
                   "pm.test(\"Profile has an id\", () => pm.expect(u.id).to.be.a(\"string\"));",
-                  "pm.test(\"Same account as the environment\", () => pm.expect(u.email).to.eql(pm.environment.get(\"test_email\")));",
-                  "pm.environment.set(\"user_id\", u.id);",
+                  "pm.test(\"Same account as the environment\", () => pm.expect(u.email).to.eql(pm.collectionVariables.get(\"test_email\")));",
+                  "pm.collectionVariables.set(\"user_id\", u.id);",
                   "console.log(\"PASS - user_id saved: \" + u.id);"
                 ]
               }
@@ -251,8 +331,8 @@
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
                   "pm.test(\"New access token issued\", () => pm.expect(j.session.accessToken).to.be.a(\"string\"));",
-                  "pm.environment.set(\"token\", j.session.accessToken);",
-                  "pm.environment.set(\"refresh_token\", j.session.refreshToken);",
+                  "pm.collectionVariables.set(\"token\", j.session.accessToken);",
+                  "pm.collectionVariables.set(\"refresh_token\", j.session.refreshToken);",
                   "console.log(\"PASS - session refreshed\");"
                 ]
               }
@@ -331,8 +411,8 @@
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "const t = pm.response.json().session.accessToken;",
-                  "pm.environment.set(\"token\", t);",
-                  "pm.environment.set(\"refresh_token\", pm.response.json().session.refreshToken);",
+                  "pm.collectionVariables.set(\"token\", t);",
+                  "pm.collectionVariables.set(\"refresh_token\", pm.response.json().session.refreshToken);",
                   "pm.test(\"Token saved\", () => pm.expect(t).to.be.a(\"string\"));",
                   "console.log(\"PASS - re-authenticated\");"
                 ]
@@ -606,7 +686,7 @@
                   "const j = pm.response.json();",
                   "pm.test(\"Board id returned\", () => pm.expect(j.board.id).to.be.a(\"string\"));",
                   "pm.test(\"Default lists created\", () => pm.expect(j.defaultListsCreated).to.be.true);",
-                  "pm.environment.set(\"board_id\", j.board.id);",
+                  "pm.collectionVariables.set(\"board_id\", j.board.id);",
                   "console.log(\"PASS - board_id saved: \" + j.board.id);"
                 ]
               }
@@ -641,9 +721,9 @@
                   "pm.test(\"Three default lists\", () => pm.expect(j.lists.length).to.eql(3));",
                   "pm.test(\"Lists are named To Do, In Progress, Done\", () => pm.expect(j.lists.map((l) => l.title)).to.eql([\"To Do\", \"In Progress\", \"Done\"]));",
                   "pm.test(\"permissions block present\", () => pm.expect(j.permissions).to.have.all.keys(\"canEdit\", \"canManage\", \"canDelete\"));",
-                  "pm.environment.set(\"list_id\", j.lists[0].id);",
-                  "pm.environment.set(\"second_list_id\", j.lists[1].id);",
-                  "pm.environment.set(\"ordered_ids\", JSON.stringify(j.lists.map((l) => l.id).reverse()));",
+                  "pm.collectionVariables.set(\"list_id\", j.lists[0].id);",
+                  "pm.collectionVariables.set(\"second_list_id\", j.lists[1].id);",
+                  "pm.collectionVariables.set(\"ordered_ids\", JSON.stringify(j.lists.map((l) => l.id).reverse()));",
                   "console.log(\"PASS - list_id, second_list_id and ordered_ids saved\");"
                 ]
               }
@@ -822,7 +902,7 @@
                 "exec": [
                   "pm.test(\"Invited or already a member\", () => pm.expect([201, 409]).to.include(pm.response.code));",
                   "if (pm.response.code === 201) {",
-                  "  pm.environment.set(\"member_user_id\", pm.response.json().member.userId);",
+                  "  pm.collectionVariables.set(\"member_user_id\", pm.response.json().member.userId);",
                   "  console.log(\"PASS - member_user_id saved\");",
                   "}"
                 ]
@@ -955,7 +1035,7 @@
                 "exec": [
                   "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
                   "const l = pm.response.json().list;",
-                  "pm.environment.set(\"new_list_id\", l.id);",
+                  "pm.collectionVariables.set(\"new_list_id\", l.id);",
                   "pm.test(\"List id returned\", () => pm.expect(l.id).to.be.a(\"string\"));",
                   "console.log(\"PASS - new_list_id saved\");"
                 ]
@@ -1033,7 +1113,7 @@
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "const lists = pm.response.json().lists;",
-                  "pm.environment.set(\"ordered_ids\", JSON.stringify(lists.map((l) => l.id).reverse()));",
+                  "pm.collectionVariables.set(\"ordered_ids\", JSON.stringify(lists.map((l) => l.id).reverse()));",
                   "console.log(\"PASS - ordered_ids refreshed with \" + lists.length + \" lists\");"
                 ]
               }
@@ -1133,7 +1213,7 @@
                 "exec": [
                   "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
                   "const c = pm.response.json().card;",
-                  "pm.environment.set(\"card_id\", c.id);",
+                  "pm.collectionVariables.set(\"card_id\", c.id);",
                   "pm.test(\"Card id returned\", () => pm.expect(c.id).to.be.a(\"string\"));",
                   "console.log(\"PASS - card_id saved: \" + c.id);"
                 ]
@@ -1259,7 +1339,7 @@
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Card is in the target list\", () => pm.expect(j.card.list_id).to.eql(pm.environment.get(\"second_list_id\")));",
+                  "pm.test(\"Card is in the target list\", () => pm.expect(j.card.list_id).to.eql(pm.collectionVariables.get(\"second_list_id\")));",
                   "console.log(\"PASS - card moved to In Progress\");"
                 ]
               }
@@ -1312,7 +1392,7 @@
                 "exec": [
                   "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
                   "const c = pm.response.json().comment;",
-                  "pm.environment.set(\"comment_id\", c.id);",
+                  "pm.collectionVariables.set(\"comment_id\", c.id);",
                   "pm.test(\"Comment id returned\", () => pm.expect(c.id).to.be.a(\"string\"));",
                   "console.log(\"PASS - comment_id saved\");"
                 ]
@@ -1400,7 +1480,7 @@
                 "exec": [
                   "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
                   "const cl = pm.response.json().checklist;",
-                  "pm.environment.set(\"checklist_id\", cl.id);",
+                  "pm.collectionVariables.set(\"checklist_id\", cl.id);",
                   "pm.test(\"Checklist id returned\", () => pm.expect(cl.id).to.be.a(\"string\"));",
                   "console.log(\"PASS - checklist_id saved\");"
                 ]
@@ -1448,7 +1528,7 @@
                 "exec": [
                   "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
                   "const it = pm.response.json().item;",
-                  "pm.environment.set(\"checklist_item_id\", it.id);",
+                  "pm.collectionVariables.set(\"checklist_item_id\", it.id);",
                   "pm.test(\"Item starts incomplete\", () => pm.expect(it.is_completed).to.be.false);",
                   "console.log(\"PASS - checklist_item_id saved\");"
                 ]
@@ -1689,7 +1769,7 @@
                   "pm.test(\"Created or already exists\", () => pm.expect([201, 409]).to.include(pm.response.code));",
                   "if (pm.response.code === 201) {",
                   "  const l = pm.response.json().label;",
-                  "  pm.environment.set(\"label_id\", l.id);",
+                  "  pm.collectionVariables.set(\"label_id\", l.id);",
                   "  pm.test(\"Colour stored\", () => pm.expect(l.color).to.eql(\"red\"));",
                   "  console.log(\"PASS - label_id saved\");",
                   "}"
@@ -1976,7 +2056,7 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "// Guard: catch the two mistakes that produce 40+ misleading failures.",
+          "// Guard: the usual causes of 40+ misleading 401s.",
           "const PUBLIC = [",
           "  'Health check',",
           "  'Register test user',",
@@ -1988,14 +2068,9 @@
           "  'Register second user',",
           "];",
           "",
-          "if (!pm.environment.name) {",
+          "if (!PUBLIC.includes(pm.info.requestName) && !pm.collectionVariables.get('token')) {",
           "  console.warn(",
-          "    'NO ENVIRONMENT SELECTED. Pick \"FlowBoard Environment\" in the top-right dropdown, ' +",
-          "      'otherwise every {{variable}} is sent literally and requests return 401.'",
-          "  );",
-          "} else if (!PUBLIC.includes(pm.info.requestName) && !pm.environment.get('token')) {",
-          "  console.warn(",
-          "    'No token yet. Run the whole collection in order from \"01 Health\", or run \"02 Auth / Login\" first.'",
+          "    'No token yet. Run the collection in order from \"01 Health\", or run \"02 Auth / Login\" first.'",
           "  );",
           "}"
         ]
