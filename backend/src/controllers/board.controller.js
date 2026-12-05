@@ -126,14 +126,35 @@ export const getBoard = asyncHandler(async (req, res) => {
       : Promise.resolve({ data: [], error: null }),
   ]);
 
-  const checklistIds = (checklistsResult.data ?? []).map((row) => row.id);
-  const { data: checklistItems } = checklistIds.length
-    ? await req.db
-        .from('checklist_items')
-        .select('id, checklist_id, text, is_completed, position')
-        .in('checklist_id', checklistIds)
-        .order('position', { ascending: true })
-    : { data: [] };
+  // Labels and checklists are optional extras: if their migration has not been
+  // applied yet the board must still load, so a missing table degrades to empty
+  // instead of failing the whole request.
+  const tolerate = (result) => {
+    if (!result) return [];
+    if (result.error) {
+      if (result.error.code === '42P01') {
+        console.warn('[boards] optional tables missing - run: npx supabase db push --yes --remote');
+        return [];
+      }
+      throw new ApiError(500, 'DB_ERROR', 'Could not load labels or checklists.');
+    }
+    return result.data ?? [];
+  };
+
+  const labels = tolerate(labelsResult);
+  const cardLabelLinks = tolerate(cardLabelsResult);
+  const checklistRows = tolerate(checklistsResult);
+
+  const checklistIds = checklistRows.map((row) => row.id);
+  const checklistItems = checklistIds.length
+    ? tolerate(
+        await req.db
+          .from('checklist_items')
+          .select('id, checklist_id, text, is_completed, position')
+          .in('checklist_id', checklistIds)
+          .order('position', { ascending: true })
+      )
+    : [];
 
   const itemsByChecklist = new Map();
   (checklistItems ?? []).forEach((item) => {
@@ -145,9 +166,9 @@ export const getBoard = asyncHandler(async (req, res) => {
     board: { ...board, role },
     lists: lists ?? [],
     cards: cards ?? [],
-    labels: labelsResult.data ?? [],
-    cardLabels: cardLabelsResult.data ?? [],
-    checklists: (checklistsResult.data ?? []).map((checklist) => ({
+    labels,
+    cardLabels: cardLabelLinks,
+    checklists: checklistRows.map((checklist) => ({
       ...checklist,
       items: itemsByChecklist.get(checklist.id) ?? [],
     })),
