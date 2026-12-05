@@ -1969,5 +1969,37 @@
         }
       ]
     }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Guard: catch the two mistakes that produce 40+ misleading failures.",
+          "const PUBLIC = [",
+          "  'Health check',",
+          "  'Register test user',",
+          "  'Login',",
+          "  'Refresh session',",
+          "  'Login again after logout',",
+          "  'Get me with no token (expect 401)',",
+          "  'Get me with a bad token (expect 401)',",
+          "  'Register second user',",
+          "];",
+          "",
+          "if (!pm.environment.name) {",
+          "  console.warn(",
+          "    'NO ENVIRONMENT SELECTED. Pick \"FlowBoard Environment\" in the top-right dropdown, ' +",
+          "      'otherwise every {{variable}} is sent literally and requests return 401.'",
+          "  );",
+          "} else if (!PUBLIC.includes(pm.info.requestName) && !pm.environment.get('token')) {",
+          "  console.warn(",
+          "    'No token yet. Run the whole collection in order from \"01 Health\", or run \"02 Auth / Login\" first.'",
+          "  );",
+          "}"
+        ]
+      }
+    }
   ]
 }
