@@ -521,7 +521,6 @@ trello-clone-capstone/
 │   └── package.json
 ├── database/
 │   ├── README.md
-│   ├── checklists_labels.sql
 │   ├── schema.sql
 │   └── seed.sql
 ├── docs/
