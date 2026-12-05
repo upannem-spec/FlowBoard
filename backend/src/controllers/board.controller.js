@@ -109,10 +109,48 @@ export const getBoard = asyncHandler(async (req, res) => {
 
   const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
 
+  // Labels for the board, the card <-> label links, and every checklist with its items.
+  const cardIds = (cards ?? []).map((card) => card.id);
+
+  const [labelsResult, cardLabelsResult, checklistsResult] = await Promise.all([
+    req.db.from('labels').select('id, board_id, name, color').eq('board_id', boardId).order('created_at'),
+    cardIds.length
+      ? req.db.from('card_labels').select('card_id, label_id').in('card_id', cardIds)
+      : Promise.resolve({ data: [], error: null }),
+    cardIds.length
+      ? req.db
+          .from('checklists')
+          .select('id, card_id, title, position')
+          .in('card_id', cardIds)
+          .order('position', { ascending: true })
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  const checklistIds = (checklistsResult.data ?? []).map((row) => row.id);
+  const { data: checklistItems } = checklistIds.length
+    ? await req.db
+        .from('checklist_items')
+        .select('id, checklist_id, text, is_completed, position')
+        .in('checklist_id', checklistIds)
+        .order('position', { ascending: true })
+    : { data: [] };
+
+  const itemsByChecklist = new Map();
+  (checklistItems ?? []).forEach((item) => {
+    if (!itemsByChecklist.has(item.checklist_id)) itemsByChecklist.set(item.checklist_id, []);
+    itemsByChecklist.get(item.checklist_id).push(item);
+  });
+
   res.json({
     board: { ...board, role },
     lists: lists ?? [],
     cards: cards ?? [],
+    labels: labelsResult.data ?? [],
+    cardLabels: cardLabelsResult.data ?? [],
+    checklists: (checklistsResult.data ?? []).map((checklist) => ({
+      ...checklist,
+      items: itemsByChecklist.get(checklist.id) ?? [],
+    })),
     members: (members ?? []).map((member) => ({
       userId: member.user_id,
       role: member.role,

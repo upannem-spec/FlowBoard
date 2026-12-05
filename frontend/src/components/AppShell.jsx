@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { api } from '../lib/api.js';
 import Avatar from './Avatar.jsx';
 
 const COVER_CLASS = {
@@ -19,11 +20,32 @@ const COVER_CLASS = {
   candy: 'cover-sand',
 };
 
-export default function AppShell({ children, crumbs, boards = [], onNewBoard }) {
+export default function AppShell({ children, crumbs, boards, onNewBoard }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [fetched, setFetched] = useState([]);
+
+  // Pages that already have the board list pass it in; pages that do not
+  // (Profile) get the sidebar filled from here.
+  useEffect(() => {
+    if (boards && boards.length > 0) return;
+    let cancelled = false;
+    api
+      .listBoards()
+      .then((payload) => {
+        if (!cancelled) setFetched(Array.isArray(payload.boards) ? payload.boards : []);
+      })
+      .catch(() => {
+        if (!cancelled) setFetched([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [boards]);
+
+  const sidebarBoards = boards && boards.length > 0 ? boards : fetched;
 
   useEffect(() => {
     setOpen(false);
@@ -52,12 +74,12 @@ export default function AppShell({ children, crumbs, boards = [], onNewBoard }) 
         </NavLink>
 
         <div className="nav-label">Your boards</div>
-        {boards.length === 0 ? (
+        {sidebarBoards.length === 0 ? (
           <div className="nav-item dim" style={{ cursor: 'default' }}>
             No boards yet
           </div>
         ) : (
-          boards.slice(0, 12).map((board) => (
+          sidebarBoards.slice(0, 12).map((board) => (
             <Link
               key={board.id}
               to={'/boards/' + board.id}

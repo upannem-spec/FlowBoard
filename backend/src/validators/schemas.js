@@ -123,6 +123,42 @@ export const moveCardSchema = z.object({
   position: z.coerce.number().int().min(0, 'position must be 0 or greater.'),
 });
 
+/* ---------------------- checklists and labels ------------------------ */
+export const createChecklistSchema = z.object({
+  title: z.string().trim().min(1).max(120).optional(),
+});
+
+export const createChecklistItemSchema = z.object({
+  text: title(300),
+});
+
+export const updateChecklistItemSchema = z
+  .object({
+    text: title(300).optional(),
+    isCompleted: z.boolean().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: 'Provide text or isCompleted.',
+  });
+
+export const labelColor = z.enum(['red', 'orange', 'yellow', 'green', 'blue', 'purple'], {
+  errorMap: () => ({ message: 'Color must be one of: red, orange, yellow, green, blue, purple.' }),
+});
+
+export const createLabelSchema = z.object({
+  name: title(40),
+  color: labelColor.default('blue'),
+});
+
+export const updateLabelSchema = z
+  .object({
+    name: title(40).optional(),
+    color: labelColor.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: 'Provide a name or a color.',
+  });
+
 /* ------------------------------ comments ----------------------------- */
 export const createCommentSchema = z.object({
   body: title(1000),

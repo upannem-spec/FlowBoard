@@ -279,3 +279,54 @@ consistent.
 | `/api/*` | 600 requests / 15 minutes / IP |
 
 Exceeding a limit returns `429 TOO_MANY_REQUESTS`.
+
+---
+
+## Checklists
+
+### POST /cards/:id/checklists 🔒 (editor)
+```json
+{ "title": "Acceptance criteria" }
+```
+`201` → `{ message, checklist: { id, card_id, title, position, created_at, items: [] } }`
+
+### DELETE /checklists/:id 🔒 (editor)
+`204`. Items cascade.
+
+### POST /checklists/:id/items 🔒 (editor)
+```json
+{ "text": "Deployed and reachable" }
+```
+`201` → `{ message, item: { id, checklist_id, text, is_completed, position, created_at } }`
+
+### PATCH /checklists/:id/items/:itemId 🔒 (editor)
+Any of `isCompleted` (boolean) or `text`. `200` → `{ message, item }`.
+
+### DELETE /checklists/:id/items/:itemId 🔒 (editor)
+`204`.
+
+---
+
+## Labels
+
+### GET /boards/:id/labels 🔒 (any member)
+`200` → `{ labels: [{ id, board_id, name, color, created_at }] }`
+
+### POST /boards/:id/labels 🔒 (editor)
+```json
+{ "name": "Bug", "color": "red" }
+```
+`color` ∈ `red | orange | yellow | green | blue | purple`. `201` → `{ message, label }`.
+`409` when the board already has a label with that name.
+
+### PUT /boards/:id/labels/:labelId 🔒 (editor)
+Any of `name`, `color`. `200` → `{ message, label }`.
+
+### DELETE /boards/:id/labels/:labelId 🔒 (editor)
+`204`. Card links cascade.
+
+### POST /cards/:id/labels/:labelId 🔒 (editor)
+Attaches a label to a card. `400` if the label belongs to a different board. `201`.
+
+### DELETE /cards/:id/labels/:labelId 🔒 (editor)
+`204`.

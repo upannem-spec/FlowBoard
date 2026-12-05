@@ -11,6 +11,12 @@ import {
   removeMember,
 } from '../controllers/board.controller.js';
 import { createList, reorderLists } from '../controllers/list.controller.js';
+import {
+  listLabels,
+  createLabel,
+  updateLabel,
+  deleteLabel,
+} from '../controllers/label.controller.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import {
@@ -20,6 +26,8 @@ import {
   updateMemberSchema,
   createListSchema,
   reorderSchema,
+  createLabelSchema,
+  updateLabelSchema,
 } from '../validators/schemas.js';
 
 const router = Router();
@@ -40,5 +48,10 @@ router.delete('/:id/members/:userId', removeMember);
 
 router.post('/:id/lists', validate(createListSchema), createList);
 router.patch('/:id/lists/reorder', validate(reorderSchema), reorderLists);
+
+router.get('/:id/labels', listLabels);
+router.post('/:id/labels', validate(createLabelSchema), createLabel);
+router.put('/:id/labels/:labelId', validate(updateLabelSchema), updateLabel);
+router.delete('/:id/labels/:labelId', deleteLabel);
 
 export default router;

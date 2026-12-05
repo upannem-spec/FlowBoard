@@ -57,12 +57,38 @@ export default function Board() {
       .catch(() => setBoards([]));
   }, []);
 
+  const filtering = search.trim() !== '' || priorityFilter !== 'all';
   const lists = data?.lists ?? [];
   const members = data?.members ?? [];
   const role = data?.board?.role;
   const canEdit = data?.permissions?.canEdit ?? EDIT_ROLES.includes(role);
   const canManage = data?.permissions?.canManage ?? ['owner', 'admin'].includes(role);
   const canDelete = data?.permissions?.canDelete ?? role === 'owner';
+
+  const labels = data?.labels ?? [];
+  const cardLabels = data?.cardLabels ?? [];
+  const checklists = data?.checklists ?? [];
+
+  const labelsByCard = useMemo(() => {
+    const byId = new Map(labels.map((label) => [label.id, label]));
+    const map = new Map();
+    cardLabels.forEach((link) => {
+      const label = byId.get(link.label_id);
+      if (!label) return;
+      if (!map.has(link.card_id)) map.set(link.card_id, []);
+      map.get(link.card_id).push(label);
+    });
+    return map;
+  }, [labels, cardLabels]);
+
+  const checklistsByCard = useMemo(() => {
+    const map = new Map();
+    checklists.forEach((checklist) => {
+      if (!map.has(checklist.card_id)) map.set(checklist.card_id, []);
+      map.get(checklist.card_id).push(checklist);
+    });
+    return map;
+  }, [checklists]);
 
   const memberById = useMemo(() => {
     const map = new Map();
@@ -268,6 +294,11 @@ export default function Board() {
               You have <strong>viewer</strong> access. You can read everything, but not change it.
             </div>
           ) : null}
+          {filtering ? (
+            <div className="alert alert-info">
+              Filtering is on, so dragging is paused — clear the filter to reorder cards.
+            </div>
+          ) : null}
         </div>
 
         <div className="kanban">
@@ -333,7 +364,7 @@ export default function Board() {
                           (card.is_done ? ' done' : '') +
                           (dragCard?.id === card.id ? ' dragging' : '')
                         }
-                        draggable={canEdit}
+                        draggable={canEdit && !filtering}
                         onDragStart={() => setDragCard(card)}
                         onDragEnd={() => {
                           setDragCard(null);
@@ -360,6 +391,20 @@ export default function Board() {
                       >
                         <div className="task-title">{card.title}</div>
                         {card.description ? <div className="task-desc">{card.description}</div> : null}
+
+                        {(labelsByCard.get(card.id) ?? []).length > 0 ? (
+                          <div className="task-labels">
+                            {(labelsByCard.get(card.id) ?? []).map((label) => (
+                              <span
+                                key={label.id}
+                                className={'label-chip lbl-' + label.color}
+                                title={label.name}
+                              >
+                                {label.name}
+                              </span>
+                            ))}
+                          </div>
+                        ) : null}
 
                         <div className="task-meta">
                           <span className={'prio-dot prio-' + card.priority} title={card.priority} />
@@ -505,6 +550,12 @@ export default function Board() {
         <CardDrawer
           card={activeCard}
           members={members}
+          boardId={id}
+          labels={labels}
+          cardLabels={cardLabels
+            .filter((link) => link.card_id === activeCard.id)
+            .map((link) => link.label_id)}
+          checklists={checklistsByCard.get(activeCard.id) ?? []}
           canEdit={canEdit}
           onClose={() => setActiveCard(null)}
           onChanged={load}
@@ -526,7 +577,17 @@ export default function Board() {
 
 /* ------------------------------------------------------------------ */
 
-function CardDrawer({ card, members, canEdit, onClose, onChanged }) {
+function CardDrawer({
+  card,
+  members,
+  boardId,
+  labels,
+  cardLabels,
+  checklists,
+  canEdit,
+  onClose,
+  onChanged,
+}) {
   const toast = useToast();
   const [form, setForm] = useState({
     title: card.title,
@@ -537,6 +598,7 @@ function CardDrawer({ card, members, canEdit, onClose, onChanged }) {
     isDone: Boolean(card.is_done),
   });
   const [comments, setComments] = useState([]);
+  const [commentsLoading, setCommentsLoading] = useState(true);
   const [comment, setComment] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -550,6 +612,9 @@ function CardDrawer({ card, members, canEdit, onClose, onChanged }) {
       })
       .catch(() => {
         if (!cancelled) setComments([]);
+      })
+      .finally(() => {
+        if (!cancelled) setCommentsLoading(false);
       });
     return () => {
       cancelled = true;
@@ -732,9 +797,27 @@ function CardDrawer({ card, members, canEdit, onClose, onChanged }) {
             </div>
           </div>
 
+          <LabelsSection
+            boardId={boardId}
+            cardId={card.id}
+            labels={labels}
+            attachedIds={cardLabels}
+            canEdit={canEdit}
+            onChanged={onChanged}
+          />
+
+          <ChecklistsSection
+            cardId={card.id}
+            checklists={checklists}
+            canEdit={canEdit}
+            onChanged={onChanged}
+          />
+
           <span className="section-label">Comments ({comments.length})</span>
 
-          {comments.length === 0 ? (
+          {commentsLoading ? (
+            <div className="skeleton" style={{ height: 14, width: '60%', margin: '6px 0' }} />
+          ) : comments.length === 0 ? (
             <p className="small dim">No comments yet.</p>
           ) : (
             comments.map((item) => (
@@ -943,5 +1026,310 @@ function MembersModal({ boardId, members, canManage, onClose, onChanged }) {
         </form>
       ) : null}
     </Modal>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+const LABEL_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'];
+
+function LabelsSection({ boardId, cardId, labels, attachedIds, canEdit, onChanged }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [color, setColor] = useState('blue');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const attached = new Set(attachedIds);
+
+  const toggle = async (label) => {
+    try {
+      if (attached.has(label.id)) {
+        await api.removeCardLabel(cardId, label.id);
+      } else {
+        await api.addCardLabel(cardId, label.id);
+      }
+      await onChanged();
+    } catch (err) {
+      setError(err);
+      toast.error(err.message || 'Could not change the label');
+    }
+  };
+
+  const create = async (event) => {
+    event.preventDefault();
+    if (!name.trim()) return;
+    setBusy(true);
+    try {
+      const payload = await api.createLabel(boardId, { name: name.trim(), color });
+      await api.addCardLabel(cardId, payload.label.id);
+      setName('');
+      setOpen(false);
+      setError(null);
+      toast.success('Label created');
+      await onChanged();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeLabel = async (label) => {
+    if (!window.confirm('Delete the label "' + label.name + '" from this board?')) return;
+    try {
+      await api.deleteLabel(boardId, label.id);
+      await onChanged();
+      toast.success('Label deleted');
+    } catch (err) {
+      setError(err);
+    }
+  };
+
+  return (
+    <>
+      <span className="section-label">
+        Labels
+        {canEdit ? (
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? 'close' : '+ new'}
+          </button>
+        ) : null}
+      </span>
+
+      <ErrorAlert error={error} onDismiss={() => setError(null)} />
+
+      <div className="label-row">
+        {labels.length === 0 ? <span className="small dim">No labels on this board yet.</span> : null}
+        {labels.map((label) => (
+          <span key={label.id} className="label-wrap">
+            <button
+              type="button"
+              className={
+                'label-chip lbl-' + label.color + (attached.has(label.id) ? ' is-on' : ' is-off')
+              }
+              onClick={() => canEdit && toggle(label)}
+              disabled={!canEdit}
+              aria-pressed={attached.has(label.id)}
+              title={canEdit ? 'Click to toggle on this card' : label.name}
+            >
+              {label.name}
+            </button>
+            {canEdit ? (
+              <button
+                type="button"
+                className="label-del"
+                onClick={() => removeLabel(label)}
+                aria-label={'Delete label ' + label.name}
+                title="Delete from board"
+              >
+                &times;
+              </button>
+            ) : null}
+          </span>
+        ))}
+      </div>
+
+      {open && canEdit ? (
+        <form className="label-create" onSubmit={create}>
+          <input
+            className="input"
+            type="text"
+            maxLength={40}
+            placeholder="Label name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            autoFocus
+          />
+          <div className="color-row">
+            {LABEL_COLORS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={'color-dot lbl-' + option + (color === option ? ' selected' : '')}
+                onClick={() => setColor(option)}
+                aria-label={option}
+                title={option}
+              />
+            ))}
+          </div>
+          <button type="submit" className="btn btn-primary btn-sm" disabled={busy || !name.trim()}>
+            {busy ? 'Adding…' : 'Create'}
+          </button>
+        </form>
+      ) : null}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+function ChecklistsSection({ cardId, checklists, canEdit, onChanged }) {
+  const toast = useToast();
+  const [error, setError] = useState(null);
+  const [newItem, setNewItem] = useState({});
+  const [busy, setBusy] = useState(false);
+
+  const addChecklist = async () => {
+    setBusy(true);
+    try {
+      await api.createChecklist(cardId, { title: 'Checklist' });
+      await onChanged();
+      toast.success('Checklist added');
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeChecklist = async (checklist) => {
+    if (!window.confirm('Delete this checklist and all of its items?')) return;
+    try {
+      await api.deleteChecklist(checklist.id);
+      await onChanged();
+      toast.success('Checklist deleted');
+    } catch (err) {
+      setError(err);
+    }
+  };
+
+  const addItem = async (event, checklist) => {
+    event.preventDefault();
+    const text = (newItem[checklist.id] || '').trim();
+    if (!text) return;
+    try {
+      await api.addChecklistItem(checklist.id, text);
+      setNewItem((current) => ({ ...current, [checklist.id]: '' }));
+      await onChanged();
+    } catch (err) {
+      setError(err);
+    }
+  };
+
+  const toggleItem = async (checklist, item) => {
+    try {
+      await api.updateChecklistItem(checklist.id, item.id, { isCompleted: !item.is_completed });
+      await onChanged();
+    } catch (err) {
+      setError(err);
+    }
+  };
+
+  const removeItem = async (checklist, item) => {
+    try {
+      await api.deleteChecklistItem(checklist.id, item.id);
+      await onChanged();
+    } catch (err) {
+      setError(err);
+    }
+  };
+
+  const totalDone = checklists.reduce(
+    (sum, checklist) => sum + (checklist.items || []).filter((item) => item.is_completed).length,
+    0
+  );
+  const totalItems = checklists.reduce((sum, checklist) => sum + (checklist.items || []).length, 0);
+
+  return (
+    <>
+      <span className="section-label">
+        Checklists{totalItems > 0 ? ' · ' + totalDone + ' / ' + totalItems : ''}
+        {canEdit ? (
+          <button type="button" className="link-btn" onClick={addChecklist} disabled={busy}>
+            + add
+          </button>
+        ) : null}
+      </span>
+
+      <ErrorAlert error={error} onDismiss={() => setError(null)} />
+
+      {checklists.length === 0 ? (
+        <p className="small dim">No checklist on this card yet.</p>
+      ) : null}
+
+      {checklists.map((checklist) => {
+        const items = checklist.items || [];
+        const done = items.filter((item) => item.is_completed).length;
+        const percent = items.length ? Math.round((done / items.length) * 100) : 0;
+
+        return (
+          <div className="checklist" key={checklist.id}>
+            <div className="checklist-head">
+              <strong>{checklist.title}</strong>
+              <span className="small dim">
+                {done} / {items.length}
+              </span>
+              <div className="spacer" />
+              {canEdit ? (
+                <button
+                  type="button"
+                  className="btn-icon"
+                  onClick={() => removeChecklist(checklist)}
+                  aria-label="Delete checklist"
+                  title="Delete checklist"
+                >
+                  &times;
+                </button>
+              ) : null}
+            </div>
+
+            <div className="progress" aria-hidden="true">
+              <div className="progress-fill" style={{ width: percent + '%' }} />
+            </div>
+
+            {items.map((item) => (
+              <div className={'checklist-item' + (item.is_completed ? ' done' : '')} key={item.id}>
+                <input
+                  type="checkbox"
+                  checked={item.is_completed}
+                  disabled={!canEdit}
+                  onChange={() => toggleItem(checklist, item)}
+                  aria-label={'Toggle ' + item.text}
+                />
+                <span>{item.text}</span>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    className="btn-icon"
+                    onClick={() => removeItem(checklist, item)}
+                    aria-label={'Delete ' + item.text}
+                  >
+                    &times;
+                  </button>
+                ) : null}
+              </div>
+            ))}
+
+            {canEdit ? (
+              <form className="checklist-add" onSubmit={(event) => addItem(event, checklist)}>
+                <input
+                  className="input"
+                  type="text"
+                  maxLength={300}
+                  placeholder="Add an item…"
+                  value={newItem[checklist.id] || ''}
+                  onChange={(event) =>
+                    setNewItem((current) => ({ ...current, [checklist.id]: event.target.value }))
+                  }
+                />
+                <button
+                  type="submit"
+                  className="btn btn-secondary btn-sm"
+                  disabled={!(newItem[checklist.id] || '').trim()}
+                >
+                  Add
+                </button>
+              </form>
+            ) : null}
+          </div>
+        );
+      })}
+    </>
   );
 }

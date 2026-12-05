@@ -143,6 +143,28 @@ export const api = {
   deleteCard: (id) => request(`/cards/${id}`, { method: 'DELETE' }),
   moveCard: (id, payload) => request(`/cards/${id}/move`, { method: 'PATCH', body: payload }),
 
+  createChecklist: (cardId, payload = {}) =>
+    request(`/cards/${cardId}/checklists`, { method: 'POST', body: payload }),
+  deleteChecklist: (id) => request(`/checklists/${id}`, { method: 'DELETE' }),
+  addChecklistItem: (checklistId, text) =>
+    request(`/checklists/${checklistId}/items`, { method: 'POST', body: { text } }),
+  updateChecklistItem: (checklistId, itemId, payload) =>
+    request(`/checklists/${checklistId}/items/${itemId}`, { method: 'PATCH', body: payload }),
+  deleteChecklistItem: (checklistId, itemId) =>
+    request(`/checklists/${checklistId}/items/${itemId}`, { method: 'DELETE' }),
+
+  listLabels: (boardId) => request(`/boards/${boardId}/labels`),
+  createLabel: (boardId, payload) =>
+    request(`/boards/${boardId}/labels`, { method: 'POST', body: payload }),
+  updateLabel: (boardId, labelId, payload) =>
+    request(`/boards/${boardId}/labels/${labelId}`, { method: 'PUT', body: payload }),
+  deleteLabel: (boardId, labelId) =>
+    request(`/boards/${boardId}/labels/${labelId}`, { method: 'DELETE' }),
+  addCardLabel: (cardId, labelId) =>
+    request(`/cards/${cardId}/labels/${labelId}`, { method: 'POST' }),
+  removeCardLabel: (cardId, labelId) =>
+    request(`/cards/${cardId}/labels/${labelId}`, { method: 'DELETE' }),
+
   listComments: (cardId) => request(`/cards/${cardId}/comments`),
   addComment: (cardId, body) => request(`/cards/${cardId}/comments`, { method: 'POST', body: { body } }),
   deleteComment: (id) => request(`/comments/${id}`, { method: 'DELETE' }),
