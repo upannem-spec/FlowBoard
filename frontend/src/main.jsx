@@ -8,6 +8,16 @@ import { ToastProvider } from './components/Toast.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import './styles.css';
 
+// A one-line fingerprint of the deployed bundle. If this value is missing or
+// older than the latest commit, Vercel is serving a stale build.
+try {
+  const build = typeof __BUILD_ID__ !== 'undefined' ? __BUILD_ID__ : 'dev';
+  document.documentElement.setAttribute('data-build', build);
+  console.info('[flowboard] build', build);
+} catch {
+  /* never block the app for a log line */
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
