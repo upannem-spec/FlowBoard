@@ -4,7 +4,7 @@ Two files, both in this folder:
 
 | File | Purpose |
 |---|---|
-| `postman/FlowBoard.postman_collection.json` | 46 requests in 11 folders, covering all 41 endpoints |
+| `postman/FlowBoard.postman_collection.json` | 47 requests in 11 folders, covering all 41 endpoints |
 | `postman/FlowBoard.postman_environment.json` | `base_url` plus every variable the run fills in |
 
 ## 1. Import
@@ -47,7 +47,7 @@ last folder deletes what the run created.
 | 03 Users | 3 | Profile read/update, user search returns no emails |
 | 04 Boards | 4 | List, create (+3 default lists), read, rename |
 | 05 Members | 5 | Second account, invite, role change, removal |
-| 06 Lists | 3 | Create, rename, reorder |
+| 06 Lists | 4 | Create, rename, re-read (so ordered_ids is complete), reorder |
 | 07 Cards | 4 | Create, read, update, move between lists |
 | 08 Comments | 2 | Add, list |
 | 09 Checklists | 6 | Create, two items, tick, delete item, delete checklist |
@@ -74,7 +74,7 @@ newman run docs/postman/FlowBoard.postman_collection.json \
 
 ## 5. Expected result
 
-**46/46 passing** on a fresh run, roughly 25 seconds plus whatever Render's cold start costs (the
+**47/47 passing** on a fresh run, roughly 25 seconds plus whatever Render's cold start costs (the
 first request can take up to a minute if the free instance was asleep).
 
 Two requests tolerate a second run:

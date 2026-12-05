@@ -123,7 +123,7 @@ roles, and a server that authorises every request.
 - Rate limiting (separate budget for `/api/health`), Helmet security headers, strict CORS allow-list.
 - **Light and dark themes** driven by CSS custom properties on `<html data-theme>`, with the choice
   persisted in `localStorage` and applied before first paint (no flash).
-- 18 automated unit tests (`node --test`: 11 schema + 7 card-ordering) and a 46-request Postman
+- 18 automated unit tests (`node --test`: 11 schema + 7 card-ordering) and a 47-request Postman
   collection with assertions.
 
 ## 6. Technology Stack

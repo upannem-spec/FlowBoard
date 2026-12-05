@@ -1009,6 +1009,38 @@
           ]
         },
         {
+          "name": "Refresh board lists",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/boards/{{board_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "boards",
+                "{{board_id}}"
+              ]
+            },
+            "description": "Re-reads the board so ordered_ids contains every list, including the one just created."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const lists = pm.response.json().lists;",
+                  "pm.environment.set(\"ordered_ids\", JSON.stringify(lists.map((l) => l.id).reverse()));",
+                  "console.log(\"PASS - ordered_ids refreshed with \" + lists.length + \" lists\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Reorder lists",
           "request": {
             "method": "PATCH",
@@ -1030,10 +1062,10 @@
                 "reorder"
               ]
             },
-            "description": "`ordered_ids` is a JSON array string saved by the board request, so the body reads { \"orderedIds\": [...] }.",
+            "description": "orderedIds must contain every list on the board. The variable is a JSON array string and is substituted without quotes, so the body reads { \"orderedIds\": [\"id3\",\"id2\",\"id1\"] }.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"orderedIds\": \"{{ordered_ids}}\"\n}",
+              "raw": "{\n  \"orderedIds\": {{ordered_ids}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
