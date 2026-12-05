@@ -1,0 +1,130 @@
+import { authClient } from '../config/supabase.js';
+import { ApiError } from '../utils/ApiError.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+
+/** Maps Supabase Auth errors onto our own error contract. */
+function mapAuthError(error) {
+  const message = error?.message || 'Authentication failed.';
+  const lower = message.toLowerCase();
+
+  if (lower.includes('invalid login credentials')) {
+    return new ApiError(401, 'INVALID_CREDENTIALS', 'E-mail or password is incorrect.');
+  }
+  if (lower.includes('email not confirmed')) {
+    return new ApiError(403, 'EMAIL_NOT_CONFIRMED', 'Please confirm your e-mail address before signing in.');
+  }
+  if (lower.includes('already registered') || lower.includes('already been registered')) {
+    return ApiError.conflict('An account with this e-mail already exists.');
+  }
+  if (lower.includes('rate limit') || lower.includes('too many')) {
+    return new ApiError(429, 'TOO_MANY_REQUESTS', 'Too many attempts. Please wait a moment and try again.');
+  }
+  if (error?.status && error.status >= 400 && error.status < 500) {
+    return new ApiError(error.status, 'AUTH_ERROR', message);
+  }
+  return new ApiError(500, 'AUTH_ERROR', message);
+}
+
+const toSession = (session) =>
+  session
+    ? {
+        accessToken: session.access_token,
+        refreshToken: session.refresh_token,
+        tokenType: session.token_type,
+        expiresIn: session.expires_in,
+        expiresAt: session.expires_at,
+      }
+    : null;
+
+/** POST /api/auth/register */
+export const register = asyncHandler(async (req, res) => {
+  const { fullName, email, password } = req.validated.body;
+
+  const { data, error } = await authClient.auth.signUp({
+    email,
+    password,
+    options: { data: { full_name: fullName } },
+  });
+
+  if (error) throw mapAuthError(error);
+
+  // Supabase returns a user with an empty identities array for an existing e-mail.
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    throw ApiError.conflict('An account with this e-mail already exists.');
+  }
+
+  const needsEmailConfirmation = !data.session;
+
+  res.status(201).json({
+    message: needsEmailConfirmation
+      ? 'Registration successful. Confirm your e-mail address, then sign in.'
+      : 'Registration successful.',
+    needsEmailConfirmation,
+    user: data.user
+      ? { id: data.user.id, email: data.user.email, fullName: fullName }
+      : null,
+    session: toSession(data.session),
+  });
+});
+
+/** POST /api/auth/login */
+export const login = asyncHandler(async (req, res) => {
+  const { email, password } = req.validated.body;
+
+  const { data, error } = await authClient.auth.signInWithPassword({ email, password });
+  if (error) throw mapAuthError(error);
+
+  const { data: profile } = await authClient
+    .from('profiles')
+    .select('id, email, full_name, job_title, avatar_url')
+    .eq('id', data.user.id)
+    .maybeSingle();
+
+  res.json({
+    message: 'Signed in successfully.',
+    user: {
+      id: data.user.id,
+      email: data.user.email,
+      fullName: profile?.full_name || data.user.user_metadata?.full_name || '',
+      jobTitle: profile?.job_title || null,
+      avatarUrl: profile?.avatar_url || null,
+    },
+    session: toSession(data.session),
+  });
+});
+
+/** POST /api/auth/refresh */
+export const refresh = asyncHandler(async (req, res) => {
+  const { refreshToken } = req.validated.body;
+
+  const { data, error } = await authClient.auth.refreshSession({ refresh_token: refreshToken });
+  if (error || !data?.session) {
+    throw new ApiError(401, 'INVALID_REFRESH_TOKEN', 'Session expired. Please sign in again.');
+  }
+
+  res.json({
+    message: 'Session refreshed.',
+    session: toSession(data.session),
+  });
+});
+
+/** POST /api/auth/logout */
+export const logout = asyncHandler(async (req, res) => {
+  const { error } = await req.db.auth.signOut({ scope: 'local' });
+  if (error) throw new ApiError(500, 'AUTH_ERROR', error.message);
+  res.status(204).send();
+});
+
+/** GET /api/auth/me */
+export const me = asyncHandler(async (req, res) => {
+  const { data, error } = await req.db
+    .from('profiles')
+    .select('id, email, full_name, job_title, avatar_url, created_at')
+    .eq('id', req.user.id)
+    .maybeSingle();
+
+  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (!data) throw ApiError.notFound('Profile not found. Run database/schema.sql so the profile trigger exists.');
+
+  res.json({ user: data });
+});

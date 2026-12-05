@@ -1,0 +1,17 @@
+{
+  "name": "trello-clone-capstone",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FlowBoard - Kanban project management full stack capstone (React + Express + Supabase PostgreSQL).",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "dev:api": "npm --prefix backend run dev",
+    "dev:web": "npm --prefix frontend run dev",
+    "test:api": "npm --prefix backend test",
+    "build:web": "npm --prefix frontend run build"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "supabase": "^3.5.0"
+  }
+}
