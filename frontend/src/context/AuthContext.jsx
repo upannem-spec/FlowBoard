@@ -1,5 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, clearSession, getAccessToken, setSession } from '../lib/api.js';
+import {
+  api,
+  clearSession,
+  getAccessToken,
+  setSession,
+  setSessionExpiredHandler,
+} from '../lib/api.js';
 
 const AuthContext = createContext(null);
 
@@ -14,29 +20,49 @@ const normalize = (row) => ({
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [booting, setBooting] = useState(true);
+  const [bootError, setBootError] = useState(null);
 
-  // Restore the session on a hard refresh.
-  useEffect(() => {
-    let cancelled = false;
+  /**
+   * Restores the session on a hard refresh.
+   * Only a definitive auth failure (401/403) clears the tokens. A cold start,
+   * a timeout or a 5xx must NOT sign the user out - that was the bug that made
+   * the app look broken whenever Render was waking up.
+   */
+  const restore = useCallback(async () => {
+    if (!getAccessToken()) {
+      setBooting(false);
+      return;
+    }
 
-    (async () => {
-      if (!getAccessToken()) {
-        setBooting(false);
-        return;
-      }
-      try {
-        const payload = await api.me();
-        if (!cancelled) setUser(normalize(payload.user));
-      } catch {
+    setBooting(true);
+    try {
+      const payload = await api.me();
+      setUser(normalize(payload.user));
+      setBootError(null);
+    } catch (error) {
+      if (error?.status === 401 || error?.status === 403) {
         clearSession();
-      } finally {
-        if (!cancelled) setBooting(false);
+        setUser(null);
+        setBootError(null);
+      } else {
+        setBootError(error);
       }
-    })();
+    } finally {
+      setBooting(false);
+    }
+  }, []);
 
-    return () => {
-      cancelled = true;
-    };
+  useEffect(() => {
+    restore();
+  }, [restore]);
+
+  // A failed refresh means the session is genuinely gone: drop the shell too.
+  useEffect(() => {
+    setSessionExpiredHandler(() => {
+      setUser(null);
+      setBootError(null);
+    });
+    return () => setSessionExpiredHandler(null);
   }, []);
 
   const login = useCallback(async (email, password) => {
@@ -56,13 +82,13 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await api.logout();
-    } catch {
-      // Token may already be gone - local cleanup is what matters.
-    }
+    // Clear locally first so the button responds instantly on a cold API.
     clearSession();
     setUser(null);
+    setBootError(null);
+    api.logout().catch(() => {
+      /* the session may already be gone; nothing to do */
+    });
   }, []);
 
   const refreshUser = useCallback(async () => {
@@ -72,8 +98,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, booting, login, register, logout, refreshUser }),
-    [user, booting, login, register, logout, refreshUser]
+    () => ({ user, booting, bootError, retryBoot: restore, login, register, logout, refreshUser }),
+    [user, booting, bootError, restore, login, register, logout, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

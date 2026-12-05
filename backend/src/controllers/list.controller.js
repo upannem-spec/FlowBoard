@@ -1,5 +1,6 @@
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { dbError } from '../utils/dbError.js';
 import { assertBoardRole, assertListAccess, EDIT_ROLES } from '../services/boardAccess.js';
 import { nextPosition, renumber } from '../utils/positions.js';
 
@@ -17,7 +18,7 @@ export const createList = asyncHandler(async (req, res) => {
     .select('id, board_id, title, position, created_at')
     .single();
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
   res.status(201).json({ message: 'List created.', list: data });
 });
 
@@ -43,7 +44,7 @@ export const deleteList = asyncHandler(async (req, res) => {
   const { list } = await assertListAccess(req.db, req.params.id, req.user.id, EDIT_ROLES);
 
   const { error } = await req.db.from('lists').delete().eq('id', list.id);
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
   res.status(204).send();
 });
 
@@ -55,7 +56,7 @@ export const reorderLists = asyncHandler(async (req, res) => {
   const { orderedIds } = req.validated.body;
 
   const { data: existing, error } = await req.db.from('lists').select('id').eq('board_id', boardId);
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message);
+  if (error) throw dbError(error);
 
   const validIds = new Set((existing ?? []).map((row) => row.id));
   const unknown = orderedIds.filter((id) => !validIds.has(id));

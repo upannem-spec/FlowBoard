@@ -1,8 +1,12 @@
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { dbError } from '../utils/dbError.js';
 import { assertBoardRole, MANAGE_ROLES, EDIT_ROLES } from '../services/boardAccess.js';
 
 const BOARD_FIELDS = 'id, title, description, background, owner_id, is_archived, created_at, updated_at';
+
+// Logged once per process rather than on every board request.
+let warnedOptionalTables = false;
 
 /** GET /api/boards - boards the caller belongs to, with their role. */
 export const listBoards = asyncHandler(async (req, res) => {
@@ -53,7 +57,7 @@ export const createBoard = asyncHandler(async (req, res) => {
     .select(BOARD_FIELDS)
     .single();
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
 
   // Give every new board a sensible starting point.
   const { error: listsError } = await req.db.from('lists').insert([
@@ -62,9 +66,15 @@ export const createBoard = asyncHandler(async (req, res) => {
     { board_id: data.id, title: 'Done', position: 3000 },
   ]);
 
-  if (listsError) console.warn('[boards] default lists not created:', listsError.message);
+  if (listsError) console.error('[boards] default lists not created:', listsError.message);
 
-  res.status(201).json({ message: 'Board created.', board: { ...data, role: 'owner' } });
+  res.status(201).json({
+    message: listsError
+      ? 'Board created, but the default lists could not be added. Add a list manually.'
+      : 'Board created.',
+    defaultListsCreated: !listsError,
+    board: { ...data, role: 'owner' },
+  });
 });
 
 /** GET /api/boards/:id - full board payload (board + lists + cards + members). */
@@ -83,7 +93,7 @@ export const getBoard = asyncHandler(async (req, res) => {
     .eq('id', boardId)
     .maybeSingle();
 
-  if (boardError) throw new ApiError(500, 'DB_ERROR', boardError.message);
+  if (boardError) throw dbError(boardError);
   if (!board) throw ApiError.notFound('Board not found.');
 
   const { data: lists, error: listsError } = await req.db
@@ -92,7 +102,7 @@ export const getBoard = asyncHandler(async (req, res) => {
     .eq('board_id', boardId)
     .order('position', { ascending: true });
 
-  if (listsError) throw new ApiError(500, 'DB_ERROR', listsError.message);
+  if (listsError) throw dbError(listsError);
 
   const listIds = (lists ?? []).map((list) => list.id);
 
@@ -104,7 +114,7 @@ export const getBoard = asyncHandler(async (req, res) => {
         .order('position', { ascending: true })
     : { data: [], error: null };
 
-  if (cardsError) throw new ApiError(500, 'DB_ERROR', cardsError.message);
+  if (cardsError) throw dbError(cardsError);
 
   const { data: members, error: membersError } = await req.db
     .from('board_members')
@@ -112,7 +122,7 @@ export const getBoard = asyncHandler(async (req, res) => {
     .eq('board_id', boardId)
     .order('created_at', { ascending: true });
 
-  if (membersError) throw new ApiError(500, 'DB_ERROR', membersError.message);
+  if (membersError) throw dbError(membersError);
 
   const memberIds = (members ?? []).map((member) => member.user_id);
   const { data: profiles } = memberIds.length
@@ -145,7 +155,10 @@ export const getBoard = asyncHandler(async (req, res) => {
     if (!result) return [];
     if (result.error) {
       if (result.error.code === '42P01') {
-        console.warn('[boards] optional tables missing - run: npx supabase db push --yes --remote');
+        if (!warnedOptionalTables) {
+          warnedOptionalTables = true;
+          console.warn('[boards] optional tables missing - run: npx supabase db push --yes --remote');
+        }
         return [];
       }
       throw new ApiError(500, 'DB_ERROR', 'Could not load labels or checklists.');
@@ -220,7 +233,7 @@ export const updateBoard = asyncHandler(async (req, res) => {
     .select(BOARD_FIELDS)
     .maybeSingle();
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
   if (!data) throw ApiError.notFound('Board not found.');
 
   res.json({ message: 'Board updated.', board: data });
@@ -232,7 +245,7 @@ export const deleteBoard = asyncHandler(async (req, res) => {
   await assertBoardRole(req.db, boardId, req.user.id, ['owner']);
 
   const { error } = await req.db.from('boards').delete().eq('id', boardId);
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
 
   res.status(204).send();
 });
@@ -249,7 +262,7 @@ export const listMembers = asyncHandler(async (req, res) => {
     .select('user_id, role, created_at')
     .eq('board_id', boardId);
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message);
+  if (error) throw dbError(error);
 
   const ids = (members ?? []).map((m) => m.user_id);
   const { data: profiles } = ids.length
@@ -283,7 +296,7 @@ export const addMember = asyncHandler(async (req, res) => {
     .eq('email', email)
     .maybeSingle();
 
-  if (profileError) throw new ApiError(500, 'DB_ERROR', profileError.message);
+  if (profileError) throw dbError(profileError);
   if (!profile) {
     throw ApiError.notFound('No registered user has that e-mail address. They must sign up first.');
   }
@@ -296,7 +309,7 @@ export const addMember = asyncHandler(async (req, res) => {
 
   if (error) {
     if (error.code === '23505') throw ApiError.conflict('That user is already a member of this board.');
-    throw new ApiError(500, 'DB_ERROR', error.message, error);
+    throw dbError(error);
   }
 
   res.status(201).json({
@@ -365,6 +378,6 @@ export const removeMember = asyncHandler(async (req, res) => {
     .eq('board_id', boardId)
     .eq('user_id', userId);
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
   res.status(204).send();
 });

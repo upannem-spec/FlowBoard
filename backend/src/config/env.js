@@ -13,14 +13,29 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
+// Render sets RENDER=true; defaulting to production there keeps stack traces
+// out of responses even when NODE_ENV was never configured.
+const nodeEnv =
+  process.env.NODE_ENV || (process.env.RENDER ? 'production' : 'development');
+
+const port = Number(process.env.PORT || 5000);
+if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+  console.error(`[config] PORT must be an integer between 1 and 65535 (received "${process.env.PORT}").`);
+  process.exit(1);
+}
+
+// Origins are compared case-insensitively and without a trailing slash, so a
+// stray "/" in the dashboard does not silently block the browser.
+const corsOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, '').toLowerCase())
+  .filter(Boolean);
+
 export const env = {
-  nodeEnv: process.env.NODE_ENV || 'development',
-  port: Number(process.env.PORT || 5000),
+  nodeEnv,
+  port,
   supabaseUrl: process.env.SUPABASE_URL,
   supabaseAnonKey: process.env.SUPABASE_ANON_KEY,
-  corsOrigins: (process.env.CORS_ORIGIN || 'http://localhost:5173')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean),
-  isProduction: (process.env.NODE_ENV || 'development') === 'production',
+  corsOrigins,
+  isProduction: nodeEnv === 'production',
 };

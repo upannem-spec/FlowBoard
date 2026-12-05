@@ -2,9 +2,15 @@ import app from './app.js';
 import { env } from './config/env.js';
 
 const server = app.listen(env.port, () => {
-  console.log(`[server] Kanban Board API listening on http://localhost:${env.port}`);
-  console.log(`[server] Environment: ${env.nodeEnv}`);
-  console.log(`[server] Supabase:    ${env.supabaseUrl}`);
+  // Log the host only: the full URL carries the project ref, which is not a
+  // secret but does not belong in platform logs either.
+  let host = 'unknown';
+  try {
+    host = new URL(env.supabaseUrl).host;
+  } catch {
+    host = 'invalid SUPABASE_URL';
+  }
+  console.log(`[server] API listening on port ${env.port} (${env.nodeEnv}), db ${host}`);
 });
 
 /** Graceful shutdown so container platforms can stop the process cleanly. */

@@ -9,10 +9,11 @@ import { asyncHandler } from '../utils/asyncHandler.js';
  *   req.db          -> a Supabase client bound to that token (RLS enforced)
  */
 export const requireAuth = asyncHandler(async (req, res, next) => {
-  const header = req.headers.authorization || '';
-  const [scheme, token] = header.split(' ');
+  // Tolerate any amount of whitespace between the scheme and the token.
+  const match = /^bearer\s+(\S+)$/i.exec((req.headers.authorization || '').trim());
+  const token = match?.[1];
 
-  if (!token || scheme.toLowerCase() !== 'bearer') {
+  if (!token) {
     throw ApiError.unauthorized(
       'Missing or malformed Authorization header. Expected: "Bearer <access_token>".'
     );

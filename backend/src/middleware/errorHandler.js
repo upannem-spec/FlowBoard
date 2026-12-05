@@ -43,24 +43,43 @@ export const errorHandler = (err, req, res, next) => {
     );
   }
 
+  // Body-parser failures carry their own status: malformed JSON is a 400 and an
+  // oversized body is a 413, not a server error.
+  if (!(error instanceof ApiError) && error?.type === 'entity.parse.failed') {
+    error = new ApiError(400, 'INVALID_JSON', 'The request body is not valid JSON.');
+  }
+  if (!(error instanceof ApiError) && error?.type === 'entity.too.large') {
+    error = new ApiError(413, 'PAYLOAD_TOO_LARGE', 'The request body is too large (limit 100 kb).');
+  }
+
   if (!(error instanceof ApiError) && error?.code) {
     const mapped = fromDatabase(error);
     if (mapped) error = mapped;
   }
 
-  const status = error instanceof ApiError ? error.status : 500;
+  const status =
+    error instanceof ApiError
+      ? error.status
+      : Number(error?.status || error?.statusCode) || 500;
 
   if (status >= 500) {
     console.error('[error]', err);
   }
 
+  const code =
+    error instanceof ApiError ? error.code : error?.code || 'INTERNAL_ERROR';
+
   res.status(status).json({
     error: {
-      code: error instanceof ApiError ? error.code : 'INTERNAL_ERROR',
+      code,
       message:
-        error instanceof ApiError ? error.message : 'Unexpected server error. Please try again.',
-      ...(error.details && error.code !== 'DB_ERROR' ? { details: error.details } : {}),
-      ...(env.isProduction || error instanceof ApiError ? {} : { stack: error.stack }),
+        error instanceof ApiError || error?.expose
+          ? error.message
+          : 'Unexpected server error. Please try again.',
+      // Database errors never reach the client; the log has the detail.
+      ...(error.details && code !== 'DB_ERROR' ? { details: error.details } : {}),
+      // A stack trace is only useful locally, never in a response.
+      ...(!env.isProduction && !(error instanceof ApiError) ? { stack: error.stack } : {}),
     },
   });
 };

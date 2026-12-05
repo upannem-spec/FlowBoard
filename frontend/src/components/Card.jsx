@@ -20,6 +20,8 @@ export default function Card({
       className={'card' + (card.is_done ? ' is-done' : '') + (dragging ? ' dragging' : '')}
       draggable={draggable}
       onDragStart={(event) => {
+        // Firefox refuses to start a drag unless some data is set.
+        event.dataTransfer.setData('text/plain', card.id);
         event.dataTransfer.effectAllowed = 'move';
         onDragStart?.();
       }}

@@ -76,6 +76,8 @@ export async function assertCardAccess(db, cardId, userId, allowedRoles) {
   if (!data) throw ApiError.notFound('Card not found, or you are not a member of its board.');
 
   const boardId = data.lists?.board_id;
+  if (!boardId) throw ApiError.notFound('Card not found, or you are not a member of its board.');
+
   const role = await assertBoardRole(db, boardId, userId, allowedRoles);
   return { card: data, boardId, role };
 }

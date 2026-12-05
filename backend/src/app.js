@@ -19,10 +19,15 @@ app.use(
     origin(origin, callback) {
       // Allow server-to-server / Postman / curl requests (no Origin header).
       if (!origin) return callback(null, true);
-      if (env.corsOrigins.includes('*') || env.corsOrigins.includes(origin)) {
+      const normalized = String(origin).trim().replace(/\/+$/, '').toLowerCase();
+      if (env.corsOrigins.includes('*') || env.corsOrigins.includes(normalized)) {
         return callback(null, true);
       }
-      return callback(new Error(`Origin ${origin} is not allowed by CORS.`));
+      // A rejected origin is a client error, not a server fault.
+      const blocked = new Error('Origin not allowed by CORS.');
+      blocked.status = 403;
+      blocked.code = 'CORS_FORBIDDEN';
+      return callback(blocked);
     },
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
@@ -34,20 +39,26 @@ app.use(morgan(env.isProduction ? 'combined' : 'dev'));
 
 /** Liveness + database reachability probe. */
 app.get('/api/health', healthLimiter, async (req, res) => {
-  let database = 'unreachable';
+  let database = 'connected';
   try {
     const { error } = await authClient
       .from('profiles')
       .select('id', { count: 'exact', head: true });
-    database = error ? `error: ${error.message}` : 'connected';
+    if (error) {
+      database = 'unreachable';
+      console.error('[health] database probe failed:', error.message);
+    }
   } catch (error) {
-    database = `error: ${error.message}`;
+    database = 'unreachable';
+    console.error('[health] database probe threw:', error.message);
   }
 
-  res.json({
-    status: 'ok',
+  const healthy = database === 'connected';
+
+  // 503 tells Render (and any uptime monitor) the truth when the database is down.
+  res.status(healthy ? 200 : 503).json({
+    status: healthy ? 'ok' : 'degraded',
     service: 'kanban-board-api',
-    version: '1.0.0',
     environment: env.nodeEnv,
     database,
     timestamp: new Date().toISOString(),

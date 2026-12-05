@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { boardColor } from '../lib/format.js';
 
-export default function Sidebar({ boards = [], open, onClose }) {
+export default function Sidebar({ boards = [], open, onClose, error }) {
   const location = useLocation();
   const starred = boards.filter((board) => board.starred);
   const rest = boards.filter((board) => !board.starred);
@@ -29,7 +29,15 @@ export default function Sidebar({ boards = [], open, onClose }) {
           <span className="sidebar-title">Your boards</span>
         </div>
 
-        {boards.length === 0 ? <p className="sidebar-empty">No boards yet.</p> : rest.map(renderBoard)}
+        {error ? (
+          <p className="sidebar-empty" title={error.message}>
+            Could not load boards.
+          </p>
+        ) : boards.length === 0 ? (
+          <p className="sidebar-empty">No boards yet.</p>
+        ) : (
+          rest.map(renderBoard)
+        )}
 
         {starred.length > 0 ? (
           <div className="sidebar-section">

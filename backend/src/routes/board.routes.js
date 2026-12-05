@@ -51,6 +51,9 @@ router.patch('/:id/lists/reorder', validate(reorderSchema), reorderLists);
 
 router.get('/:id/labels', listLabels);
 router.post('/:id/labels', validate(createLabelSchema), createLabel);
+// PATCH is the correct verb for a partial update; PUT stays as an alias so
+// existing clients keep working.
+router.patch('/:id/labels/:labelId', validate(updateLabelSchema), updateLabel);
 router.put('/:id/labels/:labelId', validate(updateLabelSchema), updateLabel);
 router.delete('/:id/labels/:labelId', deleteLabel);
 

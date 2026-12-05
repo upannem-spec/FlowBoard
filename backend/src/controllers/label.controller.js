@@ -103,11 +103,12 @@ export const addLabelToCard = asyncHandler(async (req, res) => {
     .from('card_labels')
     .insert({ card_id: card.id, label_id: labelId });
 
-  if (error && error.code !== '23505') {
-    throw new ApiError(500, 'DB_ERROR', 'Could not attach that label.');
+  if (error && error.code === '23505') {
+    return res.status(200).json({ message: 'Label already attached.', cardId: card.id, labelId });
   }
+  if (error) throw new ApiError(500, 'DB_ERROR', 'Could not attach that label.');
 
-  res.status(201).json({ message: 'Label attached.', cardId: card.id, labelId });
+  return res.status(201).json({ message: 'Label attached.', cardId: card.id, labelId });
 });
 
 /** DELETE /api/cards/:id/labels/:labelId */

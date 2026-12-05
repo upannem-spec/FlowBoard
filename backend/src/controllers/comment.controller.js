@@ -1,5 +1,6 @@
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { dbError } from '../utils/dbError.js';
 import { assertCardAccess, EDIT_ROLES, MANAGE_ROLES } from '../services/boardAccess.js';
 
 /** GET /api/cards/:id/comments */
@@ -17,7 +18,7 @@ export const listComments = asyncHandler(async (req, res) => {
     .eq('card_id', card.id)
     .order('created_at', { ascending: true });
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message);
+  if (error) throw dbError(error);
 
   const userIds = [...new Set((comments ?? []).map((c) => c.user_id))];
   const { data: profiles } = userIds.length
@@ -50,7 +51,7 @@ export const createComment = asyncHandler(async (req, res) => {
     .select('id, card_id, user_id, body, created_at')
     .single();
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
   res.status(201).json({ message: 'Comment added.', comment: data });
 });
 
@@ -62,7 +63,7 @@ export const deleteComment = asyncHandler(async (req, res) => {
     .eq('id', req.params.id)
     .maybeSingle();
 
-  if (findError) throw new ApiError(500, 'DB_ERROR', findError.message);
+  if (findError) throw dbError(findError);
   if (!comment) throw ApiError.notFound('Comment not found.');
 
   // A viewer may delete their own comment, so authorize any board role here and
@@ -80,6 +81,6 @@ export const deleteComment = asyncHandler(async (req, res) => {
   }
 
   const { error } = await req.db.from('card_comments').delete().eq('id', comment.id);
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
   res.status(204).send();
 });

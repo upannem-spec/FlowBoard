@@ -1,5 +1,6 @@
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { dbError } from '../utils/dbError.js';
 import {
   assertListAccess,
   assertCardAccess,
@@ -35,7 +36,7 @@ export const createCard = asyncHandler(async (req, res) => {
     .select(CARD_FIELDS)
     .single();
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
   res.status(201).json({ message: 'Card created.', card: data });
 });
 
@@ -49,7 +50,7 @@ export const getCard = asyncHandler(async (req, res) => {
   ]);
 
   const { data, error } = await req.db.from('cards').select(CARD_FIELDS).eq('id', card.id).maybeSingle();
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
   if (!data) throw ApiError.notFound('Card not found.');
 
   res.json({ card: data });
@@ -88,7 +89,7 @@ export const deleteCard = asyncHandler(async (req, res) => {
   const { card } = await assertCardAccess(req.db, req.params.id, req.user.id, EDIT_ROLES);
 
   const { error } = await req.db.from('cards').delete().eq('id', card.id);
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
   res.status(204).send();
 });
 
@@ -114,7 +115,7 @@ export const moveCard = asyncHandler(async (req, res) => {
     .eq('list_id', listId)
     .order('position', { ascending: true });
 
-  if (fetchError) throw new ApiError(500, 'DB_ERROR', fetchError.message);
+  if (fetchError) throw dbError(fetchError);
 
   const ordered = (targetCards ?? []).map((row) => row.id).filter((id) => id !== card.id);
   const index = Math.max(0, Math.min(position, ordered.length));
@@ -125,7 +126,7 @@ export const moveCard = asyncHandler(async (req, res) => {
     .update({ list_id: listId })
     .eq('id', card.id);
 
-  if (moveError) throw new ApiError(500, 'DB_ERROR', moveError.message, moveError);
+  if (moveError) throw dbError(moveError);
 
   await renumber(req.db, 'cards', ordered);
 

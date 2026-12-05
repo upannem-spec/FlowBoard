@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useToast } from '../components/Toast.jsx';
 import AppShell from '../components/AppShell.jsx';
@@ -21,6 +21,7 @@ const EDIT_ROLES = ['owner', 'admin', 'member'];
 export default function Board() {
   const { id } = useParams();
   const toast = useToast();
+  const navigate = useNavigate();
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -34,7 +35,7 @@ export default function Board() {
   const [dragListId, setDragListId] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
 
-  const [activeCard, setActiveCard] = useState(null);
+  const [activeCardId, setActiveCardId] = useState(null);
   const [showMembers, setShowMembers] = useState(false);
   const [addingList, setAddingList] = useState(false);
   const [listTitle, setListTitle] = useState('');
@@ -64,6 +65,13 @@ export default function Board() {
     setLoading(true);
     load();
   }, [load]);
+
+  // Derived from the loaded board so the drawer can never show a stale card
+  // after a reload, and closes itself if the card was deleted elsewhere.
+  const activeCard = useMemo(
+    () => (data?.cards ?? []).find((card) => card.id === activeCardId) ?? null,
+    [data, activeCardId]
+  );
 
   const lists = data?.lists ?? [];
   const members = data?.members ?? [];
@@ -194,7 +202,7 @@ export default function Board() {
   const deleteBoard = async () => {
     if (!window.confirm('Delete this board permanently?')) return;
     const ok = await run(() => api.deleteBoard(id), 'Board deleted');
-    if (ok) window.location.assign('/dashboard');
+    if (ok) navigate('/dashboard', { replace: true });
   };
 
   const toggleStar = () => {
@@ -229,9 +237,21 @@ export default function Board() {
           <p className="muted small" style={{ marginBottom: 14 }}>
             If you were removed from this board, it will not open again. Otherwise refresh the page.
           </p>
-          <Link to="/dashboard" className="btn btn-secondary">
-            Back to boards
-          </Link>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setLoading(true);
+                load();
+              }}
+            >
+              Try again
+            </button>
+            <Link to="/dashboard" className="btn btn-secondary">
+              Back to boards
+            </Link>
+          </div>
         </div>
       </AppShell>
     );
@@ -343,7 +363,7 @@ export default function Board() {
                 const items = (checklistsByCard.get(card.id) ?? []).flatMap((item) => item.items || []);
                 return { done: items.filter((item) => item.is_completed).length, total: items.length };
               }}
-              onOpenCard={setActiveCard}
+              onOpenCard={(card) => setActiveCardId(card.id)}
               onAddCard={addCard}
               onRename={renameList}
               onDelete={deleteList}
@@ -437,7 +457,7 @@ export default function Board() {
             .map((link) => link.label_id)}
           checklists={checklistsByCard.get(activeCard.id) ?? []}
           canEdit={canEdit}
-          onClose={() => setActiveCard(null)}
+          onClose={() => setActiveCardId(null)}
           onChanged={load}
         />
       ) : null}

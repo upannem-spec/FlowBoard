@@ -2,6 +2,7 @@ import { authClient, supabaseForUser } from '../config/supabase.js';
 import { env } from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { dbError } from '../utils/dbError.js';
 
 /** Maps Supabase Auth errors onto our own error contract. */
 function mapAuthError(error) {
@@ -77,6 +78,10 @@ export const login = asyncHandler(async (req, res) => {
 
   // Query as the signed-in user: profiles is protected by RLS, so the
   // anonymous client would silently return no row.
+  if (!data.session?.access_token) {
+    throw new ApiError(401, 'INVALID_TOKEN', 'Sign-in did not return a session. Try again.');
+  }
+
   const userDb = supabaseForUser(data.session.access_token);
   const { data: profile, error: profileError } = await userDb
     .from('profiles')
@@ -124,6 +129,7 @@ export const logout = asyncHandler(async (req, res) => {
       apikey: env.supabaseAnonKey,
       Authorization: `Bearer ${req.accessToken}`,
     },
+    signal: AbortSignal.timeout(5000),
   });
 
   if (!response.ok && ![401, 403].includes(response.status)) {
@@ -141,7 +147,7 @@ export const me = asyncHandler(async (req, res) => {
     .eq('id', req.user.id)
     .maybeSingle();
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
   if (!data) throw ApiError.notFound('Profile not found. Run database/schema.sql so the profile trigger exists.');
 
   res.json({ user: data });

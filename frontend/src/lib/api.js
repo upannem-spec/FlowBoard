@@ -5,7 +5,26 @@
  * - turns API error bodies into ApiClientError instances
  */
 
-const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
+const RAW_BASE = import.meta.env.VITE_API_URL;
+const BASE_URL = (RAW_BASE || 'http://localhost:5000/api').replace(/\/+$/, '');
+
+// A production build without VITE_API_URL would silently call localhost and
+// every request would fail. Say so loudly instead.
+if (import.meta.env.PROD && !RAW_BASE) {
+  console.error(
+    '[api] VITE_API_URL was not set for this build. Requests go to ' +
+      BASE_URL +
+      ' and will fail. Set it in the Vercel project settings and redeploy.'
+  );
+}
+
+const REQUEST_TIMEOUT_MS = 25000;
+
+// The session layer registers here so an expired refresh can sign the user out.
+let sessionExpiredHandler = null;
+export function setSessionExpiredHandler(handler) {
+  sessionExpiredHandler = handler;
+}
 
 const ACCESS_KEY = 'flowboard.access_token';
 const REFRESH_KEY = 'flowboard.refresh_token';
@@ -74,6 +93,7 @@ async function refreshSession() {
       });
       if (!response.ok) {
         clearSession();
+        if (sessionExpiredHandler) sessionExpiredHandler();
         return false;
       }
       const payload = await parse(response);
@@ -87,18 +107,39 @@ async function refreshSession() {
   return refreshing;
 }
 
-export async function request(path, { method = 'GET', body, auth = true, retry = true } = {}) {
+export async function request(
+  path,
+  { method = 'GET', body, auth = true, retry = true, timeout = REQUEST_TIMEOUT_MS } = {}
+) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
   const token = getAccessToken();
   if (auth && token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(`${BASE_URL}${path}`, {
-    method,
-    headers,
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
+  let response;
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      method,
+      headers,
+      signal: AbortSignal.timeout(timeout),
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch (error) {
+    // A sleeping free-tier API shows up here as a timeout, not a crash.
+    if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
+      throw new ApiClientError(
+        0,
+        'TIMEOUT',
+        'The server did not answer in time. It may be waking up — try again in a moment.'
+      );
+    }
+    throw new ApiClientError(
+      0,
+      'NETWORK_ERROR',
+      'Could not reach the server. Check your connection and try again.'
+    );
+  }
 
   if (response.status === 401 && auth && retry) {
     const refreshed = await refreshSession();
@@ -107,7 +148,16 @@ export async function request(path, { method = 'GET', body, auth = true, retry =
 
   const payload = await parse(response);
 
-  if (!response.ok) throw toError(response, payload);
+  if (!response.ok) {
+    if ([502, 503, 504].includes(response.status) && !payload?.error) {
+      throw new ApiClientError(
+        response.status,
+        'NON_JSON_RESPONSE',
+        'The server is starting up or unavailable. Try again in a few seconds.'
+      );
+    }
+    throw toError(response, payload);
+  }
   return payload;
 }
 

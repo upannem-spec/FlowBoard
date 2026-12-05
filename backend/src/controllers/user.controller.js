@@ -1,5 +1,6 @@
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { dbError } from '../utils/dbError.js';
 
 /** GET /api/users/me */
 export const getMyProfile = asyncHandler(async (req, res) => {
@@ -9,7 +10,7 @@ export const getMyProfile = asyncHandler(async (req, res) => {
     .eq('id', req.user.id)
     .maybeSingle();
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
   if (!data) throw ApiError.notFound('Profile not found.');
   res.json({ profile: data });
 });
@@ -30,7 +31,7 @@ export const updateMyProfile = asyncHandler(async (req, res) => {
     .select('id, email, full_name, job_title, avatar_url, updated_at')
     .maybeSingle();
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
   if (!data) throw ApiError.notFound('Profile not found.');
   res.json({ message: 'Profile updated.', profile: data });
 });
@@ -47,10 +48,11 @@ export const searchUsers = asyncHandler(async (req, res) => {
 
   const { data, error } = await req.db
     .from('profiles')
-    .select('id, email, full_name, avatar_url')
+    // The invite flow resolves e-mail server-side, so never return it here.
+    .select('id, full_name, avatar_url')
     .or(`email.ilike.%${term}%,full_name.ilike.%${term}%`)
     .limit(10);
 
-  if (error) throw new ApiError(500, 'DB_ERROR', error.message, error);
+  if (error) throw dbError(error);
   res.json({ users: data ?? [] });
 });
