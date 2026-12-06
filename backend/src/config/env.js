@@ -40,6 +40,9 @@ if (corsOrigins.includes('*')) {
 
 export const env = {
   nodeEnv,
+  // Public URL of the frontend. Supabase sends the recovery link here, so it
+  // must also be listed under Authentication -> URL Configuration.
+  appUrl: (process.env.APP_URL || corsOrigins[0] || 'http://localhost:5173').replace(/\/+$/, ''),
   port,
   supabaseUrl: process.env.SUPABASE_URL,
   supabaseAnonKey: process.env.SUPABASE_ANON_KEY,

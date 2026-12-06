@@ -152,3 +152,69 @@ export const me = asyncHandler(async (req, res) => {
 
   res.json({ user: data });
 });
+
+/* ------------------------------------------------------------------ */
+/* Password reset                                                      */
+/*                                                                     */
+/* FlowBoard has no password column: Supabase Auth stores the hash      */
+/* (bcrypt, inside GoTrue) and owns the recovery token. A reset link    */
+/* carries a short-lived recovery JWT, which is what authorises the     */
+/* password change below. That keeps one source of truth for accounts   */
+/* instead of a second users table this codebase does not have.         */
+/* ------------------------------------------------------------------ */
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const { email } = req.validated.body;
+
+  const { error } = await authClient.auth.resetPasswordForEmail(email, {
+    redirectTo: `${env.appUrl}/reset-password`,
+  });
+
+  // Supabase answers the same way whether or not the address is registered, so
+  // this endpoint cannot be used to discover who has an account.
+  if (error && /rate limit|too many|exceeded/i.test(error.message)) {
+    throw new ApiError(429, 'TOO_MANY_REQUESTS', 'Too many reset emails. Please try again later.');
+  }
+  if (error) console.warn('[auth] resetPasswordForEmail:', error.message);
+
+  const body = { message: 'If that email is registered, a reset link has been sent.' };
+
+  if (!env.isProduction) {
+    body.dev_hint =
+      `Supabase emails the recovery link. The redirect must be allowed under ` +
+      `Authentication > URL Configuration: ${env.appUrl}/reset-password`;
+  }
+
+  res.status(200).json(body);
+});
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  const { accessToken, password } = req.validated.body;
+  const userDb = supabaseForUser(accessToken);
+
+  // The recovery token is a normal JWT: if it is expired, already used or
+  // forged, getUser() rejects it.
+  const { data: userData, error: userError } = await userDb.auth.getUser(accessToken);
+  if (userError || !userData?.user) {
+    throw new ApiError(400, 'INVALID_RESET_TOKEN', 'Reset link is invalid or has expired.');
+  }
+
+  const { error } = await userDb.auth.updateUser({ password });
+  if (error) {
+    if (/should be at least|weak|same as|different from/i.test(error.message)) {
+      throw ApiError.badRequest(error.message);
+    }
+    throw new ApiError(400, 'INVALID_RESET_TOKEN', 'Reset link is invalid or has expired.');
+  }
+
+  // Single use: revoke every refresh token for this account, so replaying the
+  // same link cannot mint a new session. Best effort — the password is already
+  // changed at this point.
+  try {
+    await userDb.auth.signOut({ scope: 'global' });
+  } catch (signOutError) {
+    console.warn('[auth] post-reset signOut failed:', signOutError.message);
+  }
+
+  res.status(200).json({ message: 'Password updated successfully.' });
+});

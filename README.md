@@ -121,6 +121,8 @@ roles, and a server that authorises every request.
 **Engineering**
 - Zod validation on every mutating endpoint; one consistent JSON error contract.
 - Rate limiting (separate budget for `/api/health`), Helmet security headers, strict CORS allow-list.
+- **Password reset** by emailed link: the request never reveals whether an address is registered,
+  the recovery token is single-use, and a successful reset revokes every session.
 - **Light and dark themes** driven by CSS custom properties on `<html data-theme>`, with the choice
   persisted in `localStorage` and applied before first paint (no flash).
 - 18 automated unit tests (`node --test`: 11 schema + 7 card-ordering) and a 47-request Postman

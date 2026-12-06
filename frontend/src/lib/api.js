@@ -166,6 +166,12 @@ export const api = {
   register: (payload) => request('/auth/register', { method: 'POST', body: payload, auth: false }),
   login: (payload) => request('/auth/login', { method: 'POST', body: payload, auth: false }),
   logout: () => request('/auth/logout', { method: 'POST' }),
+
+  forgotPassword: (email) =>
+    request('/auth/forgot-password', { method: 'POST', body: { email }, auth: false }),
+
+  resetPassword: (accessToken, password) =>
+    request('/auth/reset-password', { method: 'POST', body: { accessToken, password }, auth: false }),
   me: () => request('/auth/me'),
 
   updateProfile: (payload) => request('/users/me', { method: 'PATCH', body: payload }),

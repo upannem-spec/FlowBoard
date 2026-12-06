@@ -159,6 +159,17 @@ Mismatched `CORS_ORIGIN` is the single most common reason the deployed site cann
 
 ---
 
+## Password reset setup (one-time)
+
+Password reset sends an email through Supabase, so two things must be configured:
+
+1. **Supabase → Authentication → URL Configuration → Redirect URLs** — add
+   `https://your-app.vercel.app/reset-password` and `http://localhost:5173/reset-password`
+2. **Render → Environment** — set `APP_URL` to your frontend URL (no trailing slash)
+
+If no SMTP is configured, Supabase's built-in mailer is limited to a few messages per hour. That is
+enough to test, not to run a demo for a room.
+
 ## Troubleshooting
 
 | Problem | Cause and fix |

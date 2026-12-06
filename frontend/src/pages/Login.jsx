@@ -82,6 +82,10 @@ export default function Login() {
           {busy ? 'Logging in…' : 'Log in'}
         </button>
 
+        <p className="auth-forgot">
+          <Link to="/forgot-password">Forgot your password?</Link>
+        </p>
+
         <p className="auth-switch">
           New to FlowBoard? <Link to="/register">Create an account</Link>
         </p>

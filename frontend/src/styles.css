@@ -2107,3 +2107,46 @@ code {
 [data-theme='dark'] .mk-section-tint { background: #1d2125; }
 [data-theme='dark'] .mk-kicker { color: #85b8ff; }
 [data-theme='dark'] .mk-steps li::before { background: #1c2b41; color: #85b8ff; }
+
+/* ---------------------- password reset states -------------------------- */
+.auth-forgot {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 13px;
+}
+.auth-forgot a {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+.auth-forgot a:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.auth-check {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #e3fcef;
+  color: #1f845a;
+  font-size: 22px;
+  font-weight: 700;
+}
+[data-theme='dark'] .auth-check {
+  background: rgba(54, 179, 126, 0.18);
+  color: #4bce97;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.link-button:disabled { opacity: 0.6; cursor: default; }

@@ -22,6 +22,24 @@ const role = z.enum(['admin', 'member', 'viewer'], {
 });
 
 /* ------------------------------- auth -------------------------------- */
+
+// Reset links are only ever requested by email address; the response is the
+// same whether or not the account exists.
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
+});
+
+// The recovery access token comes from the Supabase email link, so it is a
+// JWT: long, and not something to pattern-match beyond a length floor.
+export const resetPasswordSchema = z.object({
+  accessToken: z.string().trim().min(20, 'A valid reset token is required.').max(4096),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters.')
+    .max(72, 'Password must be 72 characters or fewer.')
+    .regex(/[A-Za-z]/, 'Password must contain at least one letter.')
+    .regex(/[0-9]/, 'Password must contain at least one number.'),
+});
 export const registerSchema = z.object({
   fullName: title(80),
   email,
