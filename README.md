@@ -390,6 +390,8 @@ Full request/response reference: [`docs/API.md`](docs/API.md) · Postman collect
 | POST | `/auth/register` | – | Create an account |
 | POST | `/auth/login` | – | Sign in, returns the JWT pair |
 | POST | `/auth/refresh` | – | Exchange a refresh token for a new session |
+| POST | `/auth/forgot-password` | – | Email a recovery link (always 200, no enumeration) |
+| POST | `/auth/reset-password` | – | Set a new password from the recovery token |
 | POST | `/auth/logout` | ✅ | Revoke the session |
 | GET | `/auth/me` | ✅ | Current profile |
 
@@ -468,7 +470,7 @@ Full request/response reference: [`docs/API.md`](docs/API.md) · Postman collect
 | POST | `/cards/:id/labels/:labelId` | ✅ editor | Attach a label to a card |
 | DELETE | `/cards/:id/labels/:labelId` | ✅ editor | Detach a label |
 
-**41 endpoints.** "editor" = owner, admin or member.
+**43 endpoints.** "editor" = owner, admin or member.
 **Errors:** `400` validation, `401` unauthenticated, `403` wrong role, `404` missing / not a member,
 `409` conflict, `429` throttled, `500` unexpected — always
 `{ "error": { "code", "message", "details"? } }`.

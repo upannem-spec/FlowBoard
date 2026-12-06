@@ -96,6 +96,45 @@ No auth. Exchanges a refresh token for a new session.
 
 `200` → `{ message, session }`. `401 INVALID_REFRESH_TOKEN` when it is expired or revoked.
 
+### POST /auth/forgot-password
+
+Public. Rate limited to **3 requests per 15 minutes per IP**.
+
+```json
+{ "email": "user@example.com" }
+```
+
+Always returns `200` with the same body, whether or not the address exists — the endpoint cannot be
+used to discover accounts.
+
+```json
+{ "message": "If that email is registered, a reset link has been sent." }
+```
+
+Supabase sends the mail. The link points at `${APP_URL}/reset-password`, which must be listed under
+**Authentication → URL Configuration → Redirect URLs**. In development the response also carries
+`dev_hint` naming that URL.
+
+---
+
+### POST /auth/reset-password
+
+Public. Rate limited to **10 requests per 15 minutes per IP**.
+
+```json
+{ "accessToken": "<recovery token from the email link>", "password": "newpassword1" }
+```
+
+`accessToken` is the recovery JWT Supabase appends to the redirect
+(`#access_token=...&type=recovery`). The password must be 8+ characters with a letter and a number.
+
+`200` → `{ "message": "Password updated successfully." }`
+
+`400 INVALID_RESET_TOKEN` when the link is expired, already used or forged. On success every refresh
+token for the account is revoked, so the same link cannot be replayed.
+
+---
+
 ### POST /auth/logout 🔒
 Revokes the current session. `204` with no body.
 
